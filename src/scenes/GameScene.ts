@@ -69,7 +69,8 @@ export class GameScene extends Phaser.Scene {
 
   create(data: GameSceneData = {}): void {
     fitCamera(this).setBackgroundColor('#0a0618');
-    this.counts = data.counts !== false;
+    // A game the bot plays never counts: no score signed, no sticker, nothing kept.
+    this.counts = data.counts !== false && !BOT;
     this.sim = new Sim({ ...data, seed: data.seed ?? freshSeed() });
     this.view = new PlayView(this, this.sim.plan.time);
     this.acc = 0;

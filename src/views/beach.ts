@@ -56,6 +56,8 @@ const AFLOAT: readonly Afloat[] = [
   { looks: [['sea-ride-0'], ['sea-ride-1'], ['sea-ride-2'], ['sea-ride-3']], d: [0.6, 0.68], speed: [14, 20], day: true },
   { looks: [['sea-swim-0-0', 'sea-swim-0-1'], ['sea-swim-1-0', 'sea-swim-1-1'], ['sea-swim-3-0', 'sea-swim-3-1'], ['sea-swim-5-0', 'sea-swim-5-1']], d: [0.64, 0.72], speed: [0.5, 1.5], stay: true, day: true },
 ];
+/** The one canvas the sea is painted on: as wide as the view and as tall as the tallest sea of the six hours, or taller. */
+export const SEA_CANVAS = { key: 'sea', w: 240, h: 80 } as const;
 /** Never more than this many things on the water at once. */
 export const MOST_AFLOAT = 2;
 
@@ -101,16 +103,21 @@ export class BeachView {
     add(scene.add.image(0, 0, `${hour}-sky`).setOrigin(0, 0).setDepth(0));
     this.clouds = [0, 1].map(() => add(scene.add.image(0, 0, `${hour}-clouds`).setOrigin(0, 0).setDepth(1)));
 
-    // The sea is a picture of its own, painted again as the waves come in.
+    // The sea is a picture of its own, painted again as the waves come in. There is one canvas for it
+    // as long as the page lives, whatever the hour: a canvas thrown away and made again in the middle
+    // of a game is where the sea of the second level went missing on a phone.
     const source = scene.textures.get(`${hour}-sea`).getSourceImage() as HTMLImageElement;
-    const name = `sea-${hour}`;
-    if (scene.textures.exists(name)) scene.textures.remove(name);
-    this.seaTexture = scene.textures.createCanvas(name, source.width, source.height)!;
-    this.seaTexture.context.drawImage(source, 0, 0);
-    const still = this.seaTexture.context.getImageData(0, 0, source.width, source.height);
+    if (source.width !== SEA_CANVAS.w || source.height > SEA_CANVAS.h) throw new Error(`the sea of the ${hour} does not fit its canvas`);
+    const kept = scene.textures.exists(SEA_CANVAS.key) ? scene.textures.get(SEA_CANVAS.key) : scene.textures.createCanvas(SEA_CANVAS.key, SEA_CANVAS.w, SEA_CANVAS.h)!;
+    this.seaTexture = kept as Phaser.Textures.CanvasTexture;
+    const ctx = this.seaTexture.context;
+    ctx.clearRect(0, 0, SEA_CANVAS.w, SEA_CANVAS.h);
+    ctx.drawImage(source, 0, 0);
+    const still = ctx.getImageData(0, 0, source.width, source.height);
     this.sea = new Sea(new Uint8ClampedArray(still.data), source.width, HORIZON, this.art.shore, this.art.sea);
     this.seaPixels = still;
-    add(scene.add.image(0, HORIZON, name).setOrigin(0, 0).setDepth(2));
+    this.seaTexture.refresh();
+    add(scene.add.image(0, HORIZON, SEA_CANVAS.key).setOrigin(0, 0).setDepth(2));
 
     add(scene.add.image(0, this.art.sandTop, `${hour}-sand`).setOrigin(0, 0).setDepth(4));
     add(scene.add.image(0, 0, `${hour}-palms`).setOrigin(0, 0).setDepth(7));
@@ -195,7 +202,6 @@ export class BeachView {
     this.floaters = [];
     for (const o of this.things) o.destroy();
     this.things.length = 0;
-    const name = `sea-${this.hour}`;
-    if (this.scene.textures.exists(name)) this.scene.textures.remove(name);
+    // The sea's canvas stays: the next beach paints its own sea on it.
   }
 }

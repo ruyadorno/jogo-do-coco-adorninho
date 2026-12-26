@@ -35,6 +35,18 @@ describe('the beach at each hour', () => {
     expect(size(`share/photo-${hour}.png`)).toEqual([240, 176]);
   });
 
+  it('has a sea that fits the one canvas all six are painted on', () => {
+    const beach = readFileSync('src/views/beach.ts', 'utf8');
+    const [, w, h] = /SEA_CANVAS = \{ key: 'sea', w: (\d+), h: (\d+) \}/.exec(beach)!;
+    for (const hour of TIMES) {
+      const [width, height] = size(`scenery/${hour}-sea.png`);
+      expect(width, hour).toBe(Number(w));
+      expect(height, hour).toBeLessThanOrEqual(Number(h));
+    }
+    // The canvas is never thrown away: on a phone the sea of the second level went missing when it was.
+    expect(beach).not.toMatch(/textures\.remove\(/);
+  });
+
   it('is not the same picture twice', () => {
     for (const part of ['sky', 'sea', 'sand', 'palms']) {
       const pictures = TIMES.map((hour) => readFileSync(`${ASSETS}/scenery/${hour}-${part}.png`).toString('base64'));
