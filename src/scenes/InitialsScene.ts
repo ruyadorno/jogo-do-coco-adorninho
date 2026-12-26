@@ -1,0 +1,160 @@
+import Phaser from 'phaser';
+import { music } from '../audio/music';
+import { sfx } from '../audio/sfx';
+import { THEME } from '../audio/songs';
+import { GAME_URL, VIEW } from '../config';
+import { type Initials, LETTERS, initialsText, startInitials, stepInitials } from '../game/initials';
+import { addScore, isoDay } from '../game/leaderboard';
+import { type RunEnd, placeOf, runText } from '../game/share';
+import { intents } from '../input/intents';
+import { storage } from '../storage';
+import { STR } from '../strings';
+import { paintPostcard } from '../ui/postcard';
+import { shareSheet, toFile } from '../ui/share';
+import { fitCamera } from '../view';
+import { Backdrop } from '../views/backdrop';
+import { INK, Layer } from '../views/ui';
+
+/** How long the letters have to stand still before the postcard with them is painted, in seconds. */
+const SETTLED = 0.15;
+
+export interface InitialsSceneData {
+  score?: number;
+  /** The level the game ended in, and the coconuts it put in crates. */
+  level?: number;
+  coconuts?: number;
+}
+
+/**
+ * After every game: three initials for the board. Left and Right change the letter, Action
+ * confirms. Then the score goes out as a postcard, and behind the share sheet is the board.
+ */
+export class InitialsScene extends Phaser.Scene {
+  private score = 0;
+  private level = 1;
+  private coconuts = 0;
+  private state: Initials = startInitials();
+  private letters: Phaser.GameObjects.BitmapText[] = [];
+  private arrows: Phaser.GameObjects.BitmapText[] = [];
+  /** The postcard with the letters as they stand, painted ahead so that it is ready at the last press. */
+  private card?: { name: string; file: Promise<File | undefined> };
+  private still = 0;
+  /** Where to go when the share sheet closes, once it is up. */
+  private after?: () => void;
+  private backdrop!: Backdrop;
+
+  constructor() {
+    super('Initials');
+  }
+
+  create(data: InitialsSceneData): void {
+    this.score = data.score ?? 0;
+    this.level = data.level ?? 1;
+    this.coconuts = data.coconuts ?? 0;
+    this.card = undefined;
+    this.still = SETTLED;
+    this.after = undefined;
+    this.state = startInitials(storage.lastName());
+    fitCamera(this).setBackgroundColor('#120e16');
+    this.backdrop = new Backdrop(this);
+    const ui = new Layer(this);
+    ui.shade(0.72);
+    ui.text(VIEW / 2, 36, STR.initials.title, INK.yellow);
+    ui.text(VIEW / 2, 60, `${STR.initials.score} ${String(this.score).padStart(6, '0')}`);
+    this.letters = [0, 1, 2].map((i) => ui.text(VIEW / 2 + (i - 1) * 40, 104, 'A').setScale(3));
+    this.arrows = [ui.text(0, 90, '^', INK.yellow), ui.text(0, 136, 'v', INK.yellow)];
+    ui.legend([
+      { intents: ['left', 'right'], text: STR.initials.letter },
+      { intents: ['action'], text: STR.initials.ok },
+    ]);
+    this.paint();
+    intents.flush();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => shareSheet.close());
+  }
+
+  override update(time: number, deltaMs: number): void {
+    music.play(THEME);
+    this.backdrop.update(deltaMs / 1000);
+    for (const a of this.arrows) a.alpha = Math.floor(time / 240) % 2 === 0 ? 1 : 0.4;
+    if (this.after) {
+      if (!shareSheet.isOpen) this.after();
+      return;
+    }
+    this.paintAhead(deltaMs / 1000);
+    const tapped = intents.takeTap();
+    if (intents.takePress('left')) this.act('prev');
+    if (intents.takePress('right')) this.act('next');
+    if (intents.takePress('action') || tapped) this.act('confirm');
+  }
+
+  /** The points that leaving now would lose: none once the score is on the board. */
+  get atStake(): number {
+    return this.state.done ? 0 : this.score;
+  }
+
+  private act(action: 'prev' | 'next' | 'confirm'): void {
+    this.state = stepInitials(this.state, action);
+    if (action !== 'confirm') this.still = 0;
+    sfx(action === 'confirm' ? 'confirm' : 'blip');
+    this.paint();
+    if (!this.state.done) return;
+    const entry = { name: initialsText(this.state), score: this.score, date: isoDay() };
+    const { board, rank } = addScore(storage.board(), entry);
+    storage.saveBoard(board);
+    storage.saveLastName(entry.name);
+    storage.saveRun(undefined);
+    this.share(entry.name, () => this.scene.start('Scores', { rank, entry, level: this.level, coconuts: this.coconuts }));
+  }
+
+  private run(name: string): RunEnd {
+    return { name, score: this.score, level: this.level, coconuts: this.coconuts };
+  }
+
+  private postcard(name: string): Promise<HTMLCanvasElement> {
+    const run = this.run(name);
+    return paintPostcard({ hour: placeOf(run), name, score: run.score, level: run.level, coconuts: run.coconuts });
+  }
+
+  private fileName(name: string): string {
+    return `adorninho-${name.toLowerCase()}-${this.score}`;
+  }
+
+  /**
+   * A phone opens its share sheet only inside a press, and the picture takes longer to make
+   * than a press lasts. So it is made whenever the letters have stood still for a moment.
+   */
+  private paintAhead(dt: number): void {
+    this.still += dt;
+    const name = initialsText(this.state);
+    if (this.still < SETTLED || this.card?.name === name) return;
+    const file = this.postcard(name)
+      .then((canvas) => toFile(canvas, this.fileName(name)))
+      .catch(() => undefined);
+    this.card = { name, file };
+  }
+
+  /** The score is on the board: out it goes as a postcard, and the board waits behind the sheet. */
+  private share(name: string, after: () => void): void {
+    const run = this.run(name);
+    const dare = storage.dare();
+    const beaten = dare && run.score > dare.score ? dare : undefined;
+    this.after = after;
+    shareSheet.open({
+      what: 'run',
+      picture: () => this.postcard(name),
+      file: this.card?.name === name ? this.card.file : undefined,
+      text: runText(run, GAME_URL, beaten),
+      fileName: this.fileName(name),
+      auto: true,
+    });
+  }
+
+  private paint(): void {
+    this.letters.forEach((l, i) => {
+      l.setText(LETTERS[this.state.letters[i]!]!);
+      l.setTint(i === this.state.pos ? INK.yellow : i < this.state.pos ? INK.white : INK.dim);
+    });
+    const x = VIEW / 2 + (this.state.pos - 1) * 40;
+    for (const a of this.arrows) a.x = x;
+  }
+}

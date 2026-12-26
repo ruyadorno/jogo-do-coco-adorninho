@@ -23,7 +23,9 @@ V = 240
 GROUND = 204          # where feet touch
 FLOOR_Y = 188         # the far edge of the lane of sand he runs on
 HZ = 104              # the horizon
-SHORE = {'noon': 158, 'sunset': 170, 'dusk': 170}   # where the sea ends: the tide is in by sunset
+SHORE = {'noon': 158, 'afternoon': 160, 'sunset': 170, 'dusk': 170, 'night': 168, 'sunrise': 166, 'morning': 156}   # where the sea ends: the tide is in by sunset
+# The lights with the sun high: clean clouds, and no road of light on the water.
+HIGH = ('noon', 'afternoon', 'morning')
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 PAL = {
@@ -58,7 +60,54 @@ PAL = {
         shade=('#2a1c58', 140), tint=((0.86, 0.66, 0.72), ('#3c2470', 0.24)),
     ),
 }
-SUN = {'sunset': (168, 84, 13), 'dusk': (168, 103, 14)}
+PAL.update({
+    # The coconut game's other hours. The afternoon is the midday beach gone golden,
+    'afternoon': dict(
+        sky=[(0, '#1a5cc0'), (0.35, '#3a8ee0'), (0.7, '#84c4f0'), (0.9, '#d8ecd8'), (1, '#fff0c0')],
+        cloud=('#fff8e8', '#ffffff', '#b8c8e0'),
+        far=('#7aa8c0', '#9cc0cc'), hill=('#1f7048', '#48984c', '#a0cc60', '#f0f088'), rock=('#6a5850', '#b09478', '#f0d8a8'),
+        sea=[(0, '#0c58b0'), (0.16, '#1478c4'), (0.45, '#1ca0cc'), (0.78, '#3cc4c4'), (1, '#90e0c4')],
+        glint=('#fff8d0', 170), swell=('#0a5cac', '#34b8d0', '#d0f4e0'), foam=('#fffaf0', '#c0e0e8'),
+        wet=('#c4a874', '#e8cc94'), wash=('#b0e8d4', '#fffaf0'),
+        back=[(0, '#f4dca0'), (0.5, '#ffe8b4'), (1, '#f8dc9c')], lane=('#fff0b8', '#fbe098', '#e8bc74', '#cc985c'),
+        shade=('#9a6c48', 120), tint=((1.0, 0.95, 0.84), ('#c08040', 0.06)),
+    ),
+    # the night has a full moon over the water,
+    'night': dict(
+        sky=[(0, '#060a24'), (0.35, '#0c1640'), (0.7, '#16285c'), (0.9, '#24407c'), (1, '#34588c')],
+        cloud=('#22305c', '#8ca0d0', '#101838'),
+        far=('#182a54', '#20346a'), hill=('#081028', '#0c1834', '#162a50', '#6c88c0'), rock=('#0a1228', '#141e3c', '#7c94c8'),
+        sea=[(0, '#0a1c50'), (0.16, '#0e2860'), (0.45, '#123870'), (0.78, '#1a4c84'), (1, '#2c6898')],
+        glint=('#e8f0ff', 200), swell=('#081840', '#2c5c98', '#b8d0f0'), foam=('#e8f0ff', '#8ca4d0'),
+        wet=('#34406c', '#5c6c98'), wash=('#7c98c8', '#e8f0ff'),
+        back=[(0, '#5c6890'), (0.5, '#6c78a0'), (1, '#5c6890')], lane=('#8c98c0', '#7480ac', '#586494', '#3c4878'),
+        shade=('#0c1438', 150), tint=((0.56, 0.66, 0.96), ('#101c50', 0.26)), road=('#f0f4ff', '#a8c0f0'),
+    ),
+    # the sun comes up pink at the foot of the hills,
+    'sunrise': dict(
+        sky=[(0, '#4c5cb0'), (0.3, '#8c84c8'), (0.55, '#e0a0c0'), (0.75, '#ffc0a0'), (0.9, '#ffe0a0'), (1, '#fff4c8')],
+        cloud=('#c890b8', '#ffe0a8', '#8c70a8'),
+        far=('#b48cb4', '#d0a4b8'), hill=('#4c4478', '#64588c', '#a07c9c', '#ffd0a0'), rock=('#4c406c', '#74608c', '#ffc8a0'),
+        sea=[(0, '#8c84c0'), (0.14, '#a894c4'), (0.4, '#d8a8c0'), (0.74, '#a8b4d4'), (1, '#90c8d8')],
+        glint=('#fff4c0', 190), swell=('#6c68a8', '#f0b0b8', '#fff0c8'), foam=('#fffaf0', '#e8c0d0'),
+        wet=('#a8889c', '#e0b4a4'), wash=('#f0c8c8', '#fffaf0'),
+        back=[(0, '#ecc0a0'), (0.5, '#f8d0a8'), (1, '#ecc09c')], lane=('#ffe4b8', '#f8cc9c', '#e0a884', '#b47c84'),
+        shade=('#6c4c84', 110), tint=((1.0, 0.88, 0.84), ('#8c5c98', 0.10)), road=('#fff4c0', '#ffc8a0'),
+    ),
+    # and the morning is the freshest light of the day.
+    'morning': dict(
+        sky=[(0, '#2484d8'), (0.35, '#4caaec'), (0.68, '#8cd0f4'), (0.9, '#c8ecf4'), (1, '#f0fcf0')],
+        cloud=('#ffffff', '#ffffff', '#b0d4f0'),
+        far=('#80b8d0', '#a0d0dc'), hill=('#1c8058', '#40a864', '#90dc78', '#d8f8a0'), rock=('#6a6058', '#a89c88', '#e8dcc0'),
+        sea=[(0, '#1068c0'), (0.16, '#1888d0'), (0.45, '#20acd8'), (0.78, '#40d0d4'), (1, '#98ecd8')],
+        glint=('#ffffff', 160), swell=('#0c68b8', '#38c4dc', '#c8f8f0'), foam=('#ffffff', '#c0ecf4'),
+        wet=('#ccb888', '#e8d8a8'), wash=('#b4f0e0', '#ffffff'),
+        back=[(0, '#f8e8b8'), (0.5, '#fff4cc'), (1, '#f8e8b4')], lane=('#fff8d4', '#fcecb4', '#ecd090', '#d4b074'),
+        shade=('#a08868', 95), tint=((0.97, 1.0, 1.0), ('#80c0e0', 0.04)),
+    ),
+})
+# Where the sun stands when it is in the picture, and how big it is. At night it is the moon.
+SUN = {'afternoon': (198, 30, 9), 'sunset': (168, 84, 13), 'dusk': (168, 103, 14), 'night': (60, 32, 11), 'sunrise': (100, 91, 12), 'morning': (46, 34, 9)}
 
 
 def grade(im, mood):
@@ -102,6 +151,28 @@ def sky(mood):
     P.grad(0, 0, V, HZ + 2, [(t, C(c)) for t, c in p['sky']])
     if mood == 'noon':
         P.ell((-70, -120, 150, 40), C('#ffffff', 46), blur=16)         # the glare of a sun that is overhead
+    elif mood == 'night':
+        r = random.Random(7)
+        for _ in range(70):                                            # stars, fewer toward the horizon
+            x, y = r.uniform(0, V), r.uniform(0, HZ - 14) ** 1.0
+            if r.random() < y / HZ * 0.8:
+                continue
+            a = r.randint(110, 255)
+            P.rect(x, y, x + 1, y + 1, C(r.choice(('#ffffff', '#d8e4ff', '#fff4d0')), a))
+            if a > 235 and r.random() < 0.4:
+                P.rect(x - 1, y, x + 2, y + 1, C('#ffffff', 90))
+                P.rect(x, y - 1, x + 1, y + 2, C('#ffffff', 90))
+        sx, sy, sr = SUN[mood]
+        P.ell((sx - 46, sy - 40, sx + 46, sy + 40), C('#8cb0f0', 60), blur=14)
+        P.ell((sx - 20, sy - 20, sx + 20, sy + 20), C('#d0e0ff', 90), blur=5)
+        P.gell((sx - sr, sy - sr, sx + sr, sy + sr), [(0, C('#ffffff')), (0.7, C('#f0f4ff')), (1, C('#c4d4f4'))])
+        for dx, dy, cr in ((-3.6, -2.4, 2.6), (3.0, 1.6, 2.0), (-1.0, 4.6, 1.6), (4.4, -4.0, 1.2), (-5.6, 2.8, 1.1)):   # its seas
+            P.ell((sx + dx - cr, sy + dy - cr, sx + dx + cr, sy + dy + cr), C('#b8c8ec', 190))
+    elif mood in HIGH:
+        sx, sy, sr = SUN[mood]
+        P.ell((sx - 70, sy - 60, sx + 70, sy + 60), C('#ffffff', 60), blur=18)
+        P.ell((sx - 24, sy - 24, sx + 24, sy + 24), C('#fffbe0', 130), blur=6)
+        P.gell((sx - sr, sy - sr, sx + sr, sy + sr), [(0, C('#ffffff')), (0.7, C('#fffbe0')), (1, C('#fff0a0'))])
     else:
         sx, sy, sr = SUN[mood]
         P.ell((sx - 80, sy - 50, sx + 80, sy + 50), C('#ffc060', 90), blur=16)
@@ -115,7 +186,7 @@ def clouds(mood):
     p = PAL[mood]
     body, lit, shade = p['cloud']
     P = Painter(480, HZ)
-    if mood == 'noon':
+    if mood in HIGH:
         for cx, cy, w in ((60, 30, 50), (196, 62, 38), (300, 20, 30), (396, 48, 56), (140, 84, 26), (452, 82, 30)):
             h = 3 + w / 20
             for dx in (-480, 0, 480):
@@ -489,15 +560,16 @@ class Sea:
         P = Painter(V, self.shore - HZ + 12, (0, 0, 0, 255))
         P.grad(0, 0, V, self.shore - HZ, [(t, C(c)) for t, c in p['sea']])
         P.grad(0, self.shore - HZ, V, self.shore - HZ + 12, [(0, C(p['wet'][0])), (1, C(p['wet'][1]))])
-        if mood != 'noon':                # the road of light under the sun
+        if mood not in HIGH:              # the road of light under the sun, or under the moon
             sx = SUN[mood][0]
+            road = p.get('road', ('#fff0a0', '#ffb860'))
             r = random.Random(2)
             for k in range(90):
                 d = r.random()
                 y = 1 + d * (self.shore - HZ - 5)
                 w = r.uniform(2, 5 + d * 14)
                 x = sx + r.uniform(-1, 1) * (3 + d * 26)
-                P.rect(x - w, y, x + w, y + 0.9, C('#fff0a0' if r.random() < 0.5 else '#ffb860', r.randint(150, 240)))
+                P.rect(x - w, y, x + w, y + 0.9, C(road[0] if r.random() < 0.5 else road[1], r.randint(150, 240)))
         self.base = pixels(P, colors=40)
         self.col = {k: np.array(C(v)[:3], dtype=np.float32) for k, v in
                     dict(dark=p['swell'][0], face=p['swell'][1], lip=p['swell'][2], foam=p['foam'][0], fshade=p['foam'][1], wash=p['wash'][0], glint=p['glint'][0]).items()}
@@ -522,7 +594,7 @@ class Sea:
         # the light on the water
         tick = int(t * 3)
         rows = self.shore - HZ
-        for n in range(150 if self.mood != 'noon' else 70):
+        for n in range(150 if self.mood not in HIGH else 70):
             d = hash01(n, 7) ** 1.6
             y = HZ + 1 + int(d * (rows - 6))
             par = 0.04 + 0.3 * d
@@ -530,7 +602,7 @@ class Sea:
             ln = 2 + int(hash01(n, 5) * (3 + 9 * d))
             if hash01(n, tick) < 0.3 or x + ln < 0 or x >= V:
                 continue
-            if self.mood != 'noon':
+            if self.mood not in HIGH:
                 sx = SUN[self.mood][0]
                 if abs(x - sx) > 14 + d * 70 and hash01(n, 11) < 0.7:
                     continue

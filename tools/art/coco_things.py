@@ -145,7 +145,20 @@ def crate_front(word='COCO'):
         for y in (8.8, 17):
             P.ell((x + 1.3, y - 0.7, x + 2.7, y + 0.7), C('#4a3020'))
     im = pop(pixels(P, colors=14))
-    text(im, CRATE_W // 2, 6, word, (112, 48, 30, 255), 'arcade', center=True)
+    text(im, 22, 6, word, (112, 48, 30, 255), 'arcade', center=True)
+    im.alpha_composite(flag(), (40, 6))
+    return im
+
+
+def flag():
+    """The small flag painted on the crate, as on the crate of 2006: green, the yellow lozenge and the blue of the sky."""
+    im = Image.new('RGBA', (10, 7), (0, 0, 0, 0))
+    rows = ('GGGGGGGGGG', 'GGGGYYGGGG', 'GGYYBBYYGG', 'GYYBBBBYYG', 'GGYYBBYYGG', 'GGGGYYGGGG', 'GGGGGGGGGG')
+    col = {'G': (30, 150, 70, 255), 'Y': (255, 216, 40, 255), 'B': (36, 70, 170, 255)}
+    px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            px[x, y] = col[ch]
     return im
 
 
@@ -181,7 +194,7 @@ def trolley(f=0):
 
 
 # ------------------------------------------------------------------ the palms
-def palm(seed=1, h=196, lean=34, crown=1.0, nuts=5, sway=0.0, drop=-1):
+def palm(seed=1, h=196, lean=34, crown=1.0, nuts=5, sway=0.0, drop=-1, part='all'):
     """A coconut palm that leans in over the sand from the edge of the view. Anchor: the foot of the trunk, which is at
     (foot_x, h) in the picture. lean is how far the crown stands in from the foot; sway bends the fronds in the wind;
     drop is the coconut of the bunch that is about to fall (it hangs lower, and the bunch is one short after)."""
@@ -194,12 +207,12 @@ def palm(seed=1, h=196, lean=34, crown=1.0, nuts=5, sway=0.0, drop=-1):
         t = k / 12
         pts.append((fx + lean * (t ** 1.7) + sway * 2 * t * t, h + 2 - (h - 34) * t))
     top = pts[-1]
-    # the trunk, widest at the foot, in rings
-    for k in range(12):
+    # the trunk, widest at the foot, in rings. `part` paints the trunk or the crown alone, for a crown that sways by itself.
+    for k in range(12 if part != 'crown' else 0):
         (x0, y0), (x1, y1) = pts[k], pts[k + 1]
         w0, w1 = 5.4 - 2.6 * k / 12, 5.4 - 2.6 * (k + 1) / 12
         P.gpoly([(x0 - w0, y0), (x0 + w0, y0), (x1 + w1, y1), (x1 - w1, y1)], [(0, C('#d8b480')), (0.35, C('#a47c50')), (1, C('#5c3c2a'))], horizontal=True)
-    for k in range(1, 40):
+    for k in range(1, 40 if part != 'crown' else 1):
         t = k / 40
         i = min(int(t * 12), 11)
         f = t * 12 - i
@@ -211,6 +224,8 @@ def palm(seed=1, h=196, lean=34, crown=1.0, nuts=5, sway=0.0, drop=-1):
     fronds = [(-172, 62), (-148, 74), (-122, 70), (-98, 58), (-78, 60), (-56, 72), (-32, 74), (-8, 62), (-196, 48), (16, 48),
               (-135, 50), (-45, 50), (-110, 42), (-70, 42)]
     order = [k for k in range(len(fronds)) if k >= 10] + sorted(range(10), key=lambda k: -abs(fronds[k][0] + 90))
+    if part == 'trunk':
+        order, nuts = [], 0
     for n in order:
         ang, ln = fronds[n]
         ln *= crown
@@ -371,3 +386,75 @@ def basket(n=0):
         out.alpha_composite(c, ((3, 9, 6)[k] - 2, (1, 1, -4)[k]))
     out.alpha_composite(im)
     return out
+
+
+# ------------------------------------------------------------------ Caramelo, the dog of the escape game, on the right side this time
+def caramelo(i=0, pose='trot'):
+    """The caramel street dog, facing left. 'trot' has four frames, 'sit' two (his tail wags)."""
+    from sdf import Scene, finish
+    S = Scene()
+    S.mat('fur', ['#7a3e10', '#a85e18', '#cf8630', '#e8aa50', '#fbd088'], gamma=0.95, outline='#3a1c06')
+    S.mat('light', ['#c89048', '#f0c888', '#fff0d0'], outline='#3a1c06')
+    S.mat('dark', ['#1a1010', '#3a2420'], outline='#0a0606')
+    S.mat('tongue', ['#e05a6a', '#ff8a9a'], outline='#5a1a24')
+    if pose == 'sit':
+        wag = [-1.0, 1.0][i % 2]
+        S.cone((-3.2, 8.6, 0), (4.6, 4.4, 0), 3.2, 3.6, 'fur', 'b', 1.2)
+        S.sphere((-4.2, 7.4, 0.4), 2.5, 'light', 'chest', 0.5)
+        S.sphere((-5.6, 13.2, 0), 3.3, 'fur', 'b', 1.6)
+        S.cone((-7.0, 12.4, 0), (-9.8, 11.8, 0), 2.0, 1.3, 'light', 'm', 0.4)
+        S.sphere((-10.6, 12.2, 0), 0.9, 'dark')
+        S.cone((-4.6, 15.4, 2.2), (-3.0, 13.0, 3.2), 1.5, 0.8, 'fur', 'ear', 0.3)
+        S.cone((6.6, 3.0, 0), (10.4, 2.4 + wag * 1.4, 0), 1.2, 0.6, 'fur', 'tail', 0.5)
+        if i % 2 == 0:
+            S.cone((-8.6, 11.0, 0.6), (-9.0, 9.4, 0.8), 0.9, 0.7, 'tongue')
+        for z in (1.6, -1.6):
+            S.cone((-3.6, 7.0, z), (-4.2, 1.0, z), 1.4, 1.0, 'fur', 'fl%s' % z, 0.4)
+            S.cone((4.6, 3.6, z), (1.2, 1.0, z), 1.8, 1.1, 'fur', 'hl%s' % z, 0.4)
+        out, m, d = S.render(28, 22, -15, 0, ss=4)
+        im = finish(S, out, m, d)
+        im.load()[15 - 6, 22 - 14 - 1] = (26, 16, 16, 255)
+        return pop(im)
+    ph = i * math.pi / 2
+    bob = [0.0, 0.5, 0.0, 0.5][i % 4]
+    S.cone((-5, 7.2 + bob, 0), (5, 7.6 + bob, 0), 3.4, 3.0, 'fur', 'b', 1.2)
+    S.sphere((-5.6, 6.4 + bob, 0.4), 2.6, 'light', 'chest', 0.5)
+    S.sphere((-9.2, 10.6 + bob, 0), 3.3, 'fur', 'b', 1.6)
+    S.cone((-10.6, 9.8 + bob, 0), (-13.4, 9.2 + bob, 0), 2.0, 1.3, 'light', 'm', 0.4)
+    S.sphere((-14.2, 9.6 + bob, 0), 0.9, 'dark')
+    S.cone((-8.2, 12.6 + bob, 2.2), (-6.4, 10.2 + bob + math.sin(ph) * 0.8, 3.2), 1.5, 0.8, 'fur', 'ear', 0.3)
+    S.cone((5.4, 9 + bob, 0), (8.4, 12.6 + bob + math.sin(ph) * 1.2, 0), 1.2, 0.6, 'fur', 'tail', 0.5)
+    if i % 2 == 0:
+        S.cone((-12, 8.4 + bob, 0.6), (-12.4, 6.6 + bob, 0.8), 0.9, 0.7, 'tongue')
+    for hip, z, off in ((-5.4, 1.6, 0), (4.4, 1.6, math.pi), (-5.0, -1.6, math.pi), (4.8, -1.6, 0)):
+        sw = math.sin(ph + off)
+        lift = max(0.0, math.cos(ph + off)) * 1.6
+        S.cone((hip, 5.6 + bob, z), (hip - sw * 2.6, 1.0 + lift, z), 1.5, 1.0, 'fur', 'leg%s%s' % (hip, z), 0.4)
+    out, m, d = S.render(28, 18, -17, 0, ss=4)
+    im = finish(S, out, m, d)
+    im.load()[17 - 10, 18 - int(round(11.4 + bob)) - 1] = (26, 16, 16, 255)
+    return pop(im)
+
+
+def mound(f=0):
+    """The heap of sand a crab pushes up before it comes out: smaller, then bigger, with a few grains flying."""
+    P = Painter(18, 9)
+    w = (5.0, 7.5)[f % 2]
+    P.gell((9 - w, 8.6 - w * 0.55, 9 + w, 8.6 + w * 0.5), [(0, C('#f0d090')), (0.5, C('#c89858')), (1, C('#8c6038'))])
+    P.rect(0, 8, 18, 9, C('#000000', 0))
+    for k in range(4 + f * 3):
+        x = 9 + math.cos(k * 2.3 + f) * (w + 1.5)
+        y = 5.5 - abs(math.sin(k * 1.7 + f)) * (3 + f * 2)
+        P.rect(x, y, x + 1, y + 1, C('#c89858'))
+    return outline(pixels(P, colors=6), 0.9)
+
+
+def splash(f=0):
+    """Sand thrown up where something small goes under: three frames."""
+    P = Painter(20, 10)
+    for k in range(7):
+        a = math.pi * (0.12 + 0.76 * k / 6)
+        d = 3.0 + f * 2.6
+        x, y = 10 + math.cos(a) * d * 1.3, 9 - math.sin(a) * d
+        P.rect(x - 0.6, y - 0.6, x + 0.7, y + 0.7, C('#f4dca0', 255 - f * 60))
+    return pixels(P, colors=4, hard=False, alpha_steps=3)

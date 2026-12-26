@@ -1,0 +1,265 @@
+{
+ "hours": {
+  "midday": {
+   "shore": 158,
+   "sandTop": 164,
+   "sea": {
+    "colours": {
+     "dark": "#0a5cb0",
+     "face": "#2cb8d8",
+     "lip": "#b8f4f0",
+     "foam": "#ffffff",
+     "fshade": "#b4e4f0",
+     "wash": "#a8ecdc",
+     "glint": "#ffffff"
+    },
+    "glint": 0.588,
+    "glints": 70
+   },
+   "tint": "#ffffff",
+   "shadow": {
+    "kx": 0.0,
+    "ky": 0.085,
+    "alpha": 0.36,
+    "colour": "#b08860"
+   },
+   "ink": "#1258cc"
+  },
+  "afternoon": {
+   "shore": 160,
+   "sandTop": 166,
+   "sea": {
+    "colours": {
+     "dark": "#0a5cac",
+     "face": "#34b8d0",
+     "lip": "#d0f4e0",
+     "foam": "#fffaf0",
+     "fshade": "#c0e0e8",
+     "wash": "#b0e8d4",
+     "glint": "#fff8d0"
+    },
+    "glint": 0.667,
+    "glints": 70
+   },
+   "tint": "#fff2d6",
+   "shadow": {
+    "kx": -0.26,
+    "ky": 0.11,
+    "alpha": 0.36,
+    "colour": "#9a6c48"
+   },
+   "ink": "#1a5cc0"
+  },
+  "sunset": {
+   "shore": 170,
+   "sandTop": 176,
+   "sea": {
+    "colours": {
+     "dark": "#5a2c78",
+     "face": "#e87878",
+     "lip": "#ffd8a0",
+     "foam": "#fff0e0",
+     "fshade": "#f0a8b8",
+     "wash": "#f0a0a8",
+     "glint": "#ffe890"
+    },
+    "glint": 0.745,
+    "glints": 150,
+    "sun": 168
+   },
+   "tint": "#ffccbd",
+   "shadow": {
+    "kx": -0.035,
+    "ky": 0.3,
+    "alpha": 0.4,
+    "colour": "#4a2868"
+   },
+   "ink": "#22226a"
+  },
+  "night": {
+   "shore": 168,
+   "sandTop": 174,
+   "sea": {
+    "colours": {
+     "dark": "#081840",
+     "face": "#2c5c98",
+     "lip": "#b8d0f0",
+     "foam": "#e8f0ff",
+     "fshade": "#8ca4d0",
+     "wash": "#7c98c8",
+     "glint": "#e8f0ff"
+    },
+    "glint": 0.784,
+    "glints": 150,
+    "sun": 60
+   },
+   "tint": "#8fa8f5",
+   "shadow": {
+    "kx": 0.1,
+    "ky": 0.15,
+    "alpha": 0.36,
+    "colour": "#0c1438"
+   },
+   "ink": "#060a24"
+  },
+  "sunrise": {
+   "shore": 166,
+   "sandTop": 172,
+   "sea": {
+    "colours": {
+     "dark": "#6c68a8",
+     "face": "#f0b0b8",
+     "lip": "#fff0c8",
+     "foam": "#fffaf0",
+     "fshade": "#e8c0d0",
+     "wash": "#f0c8c8",
+     "glint": "#fff4c0"
+    },
+    "glint": 0.745,
+    "glints": 150,
+    "sun": 100
+   },
+   "tint": "#ffe0d6",
+   "shadow": {
+    "kx": 0.17,
+    "ky": 0.25,
+    "alpha": 0.32,
+    "colour": "#6c4c84"
+   },
+   "ink": "#4c5cb0"
+  },
+  "morning": {
+   "shore": 156,
+   "sandTop": 162,
+   "sea": {
+    "colours": {
+     "dark": "#0c68b8",
+     "face": "#38c4dc",
+     "lip": "#c8f8f0",
+     "foam": "#ffffff",
+     "fshade": "#c0ecf4",
+     "wash": "#b4f0e0",
+     "glint": "#ffffff"
+    },
+    "glint": 0.627,
+    "glints": 70
+   },
+   "tint": "#f7ffff",
+   "shadow": {
+    "kx": 0.3,
+    "ky": 0.1,
+    "alpha": 0.32,
+    "colour": "#a08868"
+   },
+   "ink": "#2484d8"
+  }
+ },
+ "crate": {
+  "w": 56,
+  "h": 21,
+  "slots": [
+   [
+    7.5,
+    2.5
+   ],
+   [
+    15.7,
+    2.5
+   ],
+   [
+    23.9,
+    2.5
+   ],
+   [
+    32.1,
+    2.5
+   ],
+   [
+    40.3,
+    2.5
+   ],
+   [
+    48.5,
+    2.5
+   ],
+   [
+    11.6,
+    -4.4
+   ],
+   [
+    19.8,
+    -4.4
+   ],
+   [
+    28.0,
+    -4.4
+   ],
+   [
+    36.2,
+    -4.4
+   ],
+   [
+    44.4,
+    -4.4
+   ],
+   [
+    15.7,
+    -11.3
+   ],
+   [
+    23.9,
+    -11.3
+   ],
+   [
+    32.1,
+    -11.3
+   ],
+   [
+    40.3,
+    -11.3
+   ],
+   [
+    19.8,
+    -18.2
+   ],
+   [
+    28.0,
+    -18.2
+   ],
+   [
+    36.2,
+    -18.2
+   ],
+   [
+    23.9,
+    -25.1
+   ],
+   [
+    32.1,
+    -25.1
+   ],
+   [
+    28.0,
+    -32.0
+   ]
+  ]
+ },
+ "crowns": {
+  "left": {
+   "x": 42,
+   "y": 40,
+   "ox": 69,
+   "oy": 16,
+   "w": 134,
+   "h": 58
+  },
+  "right": {
+   "x": 197,
+   "y": 40,
+   "ox": 66,
+   "oy": 16,
+   "w": 133,
+   "h": 59
+  }
+ }
+}
