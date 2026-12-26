@@ -17,6 +17,7 @@ Three buttons: **Left**, **Action**, **Right** (A, S, D or the arrow keys and Sp
 - Walk under a coconut to catch it. Its shadow on the sand shows where it will land. One on the sand is a life lost, and there are five.
 - He carries seven at most. Walk into the crate and they go in one at a time; each one of the same visit pays more than the one before (100, 150, 200 and so on), so a tall tower is worth the risk. A tall tower also walks more slowly, and an eighth coconut bounces off the top.
 - **Action** throws the top coconut at one he cannot reach: both pop up and come down again, and each hit before anything touches the sand pays double the last. With empty hands Action is a dive along the sand.
+- Action picks what to throw at by itself: the crab first, because it is the one that can hurt him, then what a gull took, then a coconut that falls.
 - A level is one crate (14 coconuts the first time, 21 after that). Seu Zé wheels the full crate away and leaves an empty one. A level with no life lost doubles its bonus and brings Caramelo, the dog, to the next one: he saves a few that would have hit the sand.
 - Golden coconuts pay five times. A dry one takes two places in his arms. A cold one, when a life is missing, gives it back.
 
@@ -27,9 +28,11 @@ A level is also an hour of the day, each with its own light, shadows, tune and t
 | 1 | Midday | Golden coconuts | The crab, and both palms at once | Coco |
 | 2 | Afternoon | Wind that pushes what falls | The tide | Xote |
 | 3 | Sunset | A gull that takes one in the air | The boy | Bossa nova |
-| 4 | Full moon night | A crab that takes one from the crate | Both palms at once | Ciranda |
+| 4 | Full moon night | A crab that pinches: a life, and the top coconut of his tower | Both palms at once | Ciranda |
 | 5 | Sunrise | The tide: wading is slow | Wind | Baião |
 | 6 | Morning | A boy with a basket who wants them too, and dry coconuts | The gull | Frevo |
+
+The crab is an enemy and not a thief: it leaves the crate alone. A heap of sand shows where it will come up, then it walks the sand for a few seconds and digs itself in again. A throw knocks it on its back, and so does a dive that meets it head on. It never comes as far as the crate.
 
 After the morning it is midday again: less time between coconuts, a second challenge in each hour, and the hour's tune a little faster each day.
 
@@ -41,7 +44,7 @@ Around the game: a short story (once before the first game, and from the title),
 | --- | --- |
 | `src/game/` | The rules, with no Phaser: `sim.ts` (the game itself, a fixed step and a seed), `levels.ts` (what each hour brings), `bot.ts` (a player made of rules, for the tips and the tests), `tips.ts`, `stickers.ts`, `saved.ts`, `share.ts`, `leaderboard.ts` |
 | `src/scenes/` | Boot, Title, Story, Game, Initials, Scores, Album, Tips |
-| `src/views/` | What draws: `beach.ts` (sky, sea, sand, palms and what floats), `hero.ts`, `play.ts` (coconuts, crate, thieves, Seu Zé, Caramelo), `ui.ts` |
+| `src/views/` | What draws: `beach.ts` (sky, sea, sand, palms and what floats), `hero.ts`, `play.ts` (coconuts, crate, the gull, the crab and the boy, Seu Zé, Caramelo), `ui.ts` |
 | `src/audio/` | The synthesiser, the sound effects (`sfx.ts`) and the seven tunes (`songs/day.ts`) |
 | `src/strings/` | Every text, in English, Portuguese and French |
 | `src/ui/` | The console outside the canvas: displays, pause sheet, share sheet, postcard |

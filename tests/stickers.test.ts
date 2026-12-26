@@ -49,14 +49,14 @@ describe('the sticker album', () => {
     expect(forEvent(unload(1), seen({}, { delivered: 100 }))).toEqual(['hundred']);
   });
 
-  it('tells a hit in the air from a thief hit, and five in a row from one', () => {
-    const hit = (combo: number, thief?: 'gull' | 'crab'): SimEvent => ({ type: 'hit', x: 0, y: 0, points: 25, combo, thief });
+  it('tells a hit in the air from a hit on the gull or the crab, and five in a row from one', () => {
+    const hit = (combo: number, foe?: 'gull' | 'crab'): SimEvent => ({ type: 'hit', x: 0, y: 0, points: 25, combo, foe });
     expect(forEvent(hit(1), seen())).toEqual(['hit']);
     expect(forEvent(hit(STICKER.juggle), seen())).toEqual(['hit', 'juggler']);
     expect(forEvent(hit(0, 'gull'), seen())).toEqual(['gull']);
     expect(forEvent(hit(0, 'crab'), seen())).toEqual(['crab']);
-    expect(forEvent({ type: 'crabDrop', scared: true, points: 50, x: 0 }, seen())).toEqual(['crab']);
-    expect(forEvent({ type: 'crabDrop', scared: false, points: 0, x: 0 }, seen())).toEqual([]);
+    // Being pinched earns nothing.
+    expect(forEvent({ type: 'pinch', x: 0, lives: 4 }, seen())).toEqual([]);
   });
 
   it('knows a catch with a dive, a cold coconut and what Caramelo saved', () => {

@@ -166,16 +166,19 @@ const EFFECTS = {
     cry(0.26, 0.8, 0.06);
   },
   crab: (_n = 0) => clicks(3),
-  crabTake: (_n = 0) => {
-    clicks(4, 0.05);
-    tone({ type: 'triangle', from: 300, to: 180, dur: 0.12, gain: 0.16, at: 0.12 });
+  // It got him: the claws snap shut, and a life goes with it.
+  pinch: (_n = 0) => {
+    clicks(2, 0.04, 2600);
+    tone({ type: 'sawtooth', from: 520, to: 140, dur: 0.26, gain: 0.24, at: 0.05 });
+    tone({ type: 'triangle', from: 440, to: 220, dur: 0.24, gain: 0.16, at: 0.16 });
   },
-  crabDrop: (_n = 0) => {
+  // A coconut on its shell: a knock, and its legs in the air.
+  crabHit: (_n = 0) => {
+    hiss({ from: 2400, to: 700, dur: 0.07, gain: 0.3 });
     tone({ type: 'triangle', from: 300, to: 620, dur: 0.1, gain: 0.2 });
-    clicks(2, 0.05, 1800);
+    clicks(4, 0.07, 1900);
   },
   crabHide: (_n = 0) => hiss({ from: 900, to: 250, dur: 0.16, gain: 0.22, kind: 'lowpass' }),
-  crabAway: (_n = 0) => clicks(5, 0.07, 1900),
   // The boy whistles as he comes, and laughs when he gets one.
   boy: (_n = 0) => tune(['E6', 'G6', 'E6'], 0.09, { type: 'sine', gain: 0.18 }),
   boyCatch: (_n = 0) => {

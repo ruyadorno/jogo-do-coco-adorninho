@@ -78,15 +78,12 @@ export function forEvent(e: SimEvent, now: Seen): StickerId[] {
       if (now.stats.delivered >= 100) got.push('hundred');
       break;
     case 'hit':
-      if (e.thief === 'gull') got.push('gull');
-      else if (e.thief === 'crab') got.push('crab');
+      if (e.foe === 'gull') got.push('gull');
+      else if (e.foe === 'crab') got.push('crab');
       else {
         got.push('hit');
         if (e.combo >= STICKER.juggle) got.push('juggler');
       }
-      break;
-    case 'crabDrop':
-      if (e.scared) got.push('crab');
       break;
     case 'catch':
       if (e.dive) got.push('dive');

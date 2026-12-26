@@ -508,9 +508,12 @@ def gull(f):
 
 
 def crab(f):
+    """On its back, legs in the air, with the coconut that did it going up again."""
     d = ImageDraw.Draw(f)
     band(d, 25, 31, SAND)
-    put(f, thing('crab-carry-0'), 3, 3)
+    put(f, thing('crab-0').transpose(Image.FLIP_TOP_BOTTOM), 3, 12)
+    put(f, thing('bonk'), 12, 3)
+    put(f, nut(f=3), 19, -2)
 
 
 def caramelo(f):

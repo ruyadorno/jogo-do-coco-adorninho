@@ -35,7 +35,7 @@ export interface LevelPlan {
   challenges: readonly Challenge[];
   /** Wind: how hard it pushes. Zero for none. */
   wind: number;
-  /** Seconds between two visits of each thief. Zero for none. */
+  /** Seconds between two visits of the gull, the crab and the boy. Zero for none. */
   gull: number;
   crab: number;
   boy: number;

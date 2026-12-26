@@ -11,11 +11,8 @@ import { type LevelPlan, type TimeOfDay, levelPlan } from './levels';
 
 export type CocoKind = 'green' | 'gold' | 'dry' | 'ice';
 
-/**
- * Where a coconut is: hanging in a palm about to let go, falling, thrown, in a gull's feet,
- * in a crab's claws, in Caramelo's mouth, or lying loose on the sand where a crab dropped it.
- */
-export type CocoState = 'hang' | 'fall' | 'thrown' | 'gull' | 'crab' | 'dog' | 'loose';
+/** Where a coconut is: hanging in a palm about to let go, falling, thrown, in a gull's feet or in Caramelo's mouth. */
+export type CocoState = 'hang' | 'fall' | 'thrown' | 'gull' | 'dog';
 
 export interface Coco {
   id: number;
@@ -36,9 +33,18 @@ export interface Coco {
   palm: 'left' | 'right';
   /** True once it went up again from a hit in the air. */
   popped?: boolean;
-  /** A thrown one: what it flies at, and the seconds until they meet. */
-  aim?: number;
+  /** A thrown one: what it flies at, a coconut by its number or the crab, and the seconds until they meet. */
+  aim?: number | 'crab';
   eta?: number;
+}
+
+/** What Action would throw at: the crab, the coconut in a gull's feet, or one that falls. */
+export interface Mark {
+  what: 'crab' | 'gull' | 'coco';
+  x: number;
+  y: number;
+  /** The coconut, when it is one. */
+  coco?: Coco;
 }
 
 export type HeroState = 'walk' | 'dive' | 'rise' | 'cheer' | 'sunk';
@@ -56,6 +62,8 @@ export interface Hero {
   throwT: number;
   catchT: number;
   bumpT: number;
+  /** Seconds left of smarting from a pinch: nothing pinches him again until they are over. */
+  hurtT: number;
   /** True while he stands at the crate with something to put in it. */
   unloading: boolean;
   /** True while he is in the water of a tide. */
@@ -70,11 +78,19 @@ export interface Gull {
   coco?: Coco;
 }
 
+/**
+ * The crab: a heap of sand where it will come up, then out and walking, and gone under again.
+ * In between it may have pinched him (`pinch`, holding up what it took) or been hit (`hit`, on its back).
+ */
 export interface Crab {
   x: number;
-  state: 'mound' | 'walk' | 'lift' | 'carry' | 'hide';
+  dir: 1 | -1;
+  state: 'mound' | 'walk' | 'pinch' | 'hit' | 'hide';
   t: number;
-  coco?: Coco;
+  /** Seconds it has been out of the sand. */
+  out: number;
+  /** What it took from his arms when it pinched him. */
+  took?: CocoKind;
 }
 
 export interface Boy {
@@ -116,7 +132,6 @@ export type SimEvent =
   | { type: 'hang'; coco: Coco }
   | { type: 'drop'; coco: Coco }
   | { type: 'catch'; kind: CocoKind; load: number; dive: boolean; x: number; y: number }
-  | { type: 'pickup'; kind: CocoKind }
   | { type: 'ice'; life: boolean; x: number; y: number; points: number }
   | { type: 'bonk'; x: number; y: number }
   | { type: 'wobble' }
@@ -124,7 +139,7 @@ export type SimEvent =
   | { type: 'melt'; x: number }
   | { type: 'throw'; kind: CocoKind }
   | { type: 'nothing' }
-  | { type: 'hit'; x: number; y: number; points: number; combo: number; thief?: 'gull' | 'crab' }
+  | { type: 'hit'; x: number; y: number; points: number; combo: number; foe?: 'gull' | 'crab' }
   | { type: 'miss' }
   | { type: 'dive' }
   | { type: 'unload'; kind: CocoKind; points: number; crate: number; armful: number }
@@ -137,10 +152,8 @@ export type SimEvent =
   | { type: 'gullTake' }
   | { type: 'gullAway' }
   | { type: 'crab' }
-  | { type: 'crabTake' }
-  | { type: 'crabDrop'; scared: boolean; points: number; x: number }
+  | { type: 'pinch'; x: number; lives: number; took?: CocoKind }
   | { type: 'crabHide' }
-  | { type: 'crabAway' }
   | { type: 'boy' }
   | { type: 'boyCatch'; x: number }
   | { type: 'boyAway'; got: number }
@@ -166,8 +179,10 @@ export interface Stats {
   sevens: number;
   gold: number;
   ice: number;
+  /** Gulls made to let go, crabs hit, and times a crab pinched him. */
   thieves: number;
-  scared: number;
+  crabs: number;
+  pinched: number;
   stolen: number;
   dogSaves: number;
   bonks: number;
@@ -176,7 +191,7 @@ export interface Stats {
   clean: number;
 }
 
-export const NO_STATS: Stats = { caught: 0, delivered: 0, hits: 0, bestCombo: 0, diveCatches: 0, sevens: 0, gold: 0, ice: 0, thieves: 0, scared: 0, stolen: 0, dogSaves: 0, bonks: 0, lost: 0, clean: 0 };
+export const NO_STATS: Stats = { caught: 0, delivered: 0, hits: 0, bestCombo: 0, diveCatches: 0, sevens: 0, gold: 0, ice: 0, thieves: 0, crabs: 0, pinched: 0, stolen: 0, dogSaves: 0, bonks: 0, lost: 0, clean: 0 };
 
 /** A level written by hand, for the tips and the tests: these coconuts and no others. */
 export interface Script {
@@ -280,7 +295,7 @@ export class Sim {
     this.lives = start.lives ?? TUNING.startLives;
     this.stats = { ...(start.stats ?? NO_STATS) };
     this.crate = [...(start.crate ?? [])];
-    this.hero = { x: start.heroX ?? 84, vx: 0, facing: 1, state: 'walk', t: 0, stack: [...(start.stack ?? [])], throwT: 0, catchT: 0, bumpT: 0, unloading: false, wading: false };
+    this.hero = { x: start.heroX ?? 84, vx: 0, facing: 1, state: 'walk', t: 0, stack: [...(start.stack ?? [])], throwT: 0, catchT: 0, bumpT: 0, hurtT: 0, unloading: false, wading: false };
     this.beginLevel(start.dog === true);
   }
 
@@ -337,12 +352,17 @@ export class Sim {
     return clamp(x, FIELD.left - 4, FIELD.landRight + 8);
   }
 
-  /** What Action would throw at, if anything: a thief first, then whatever is nearest the sand and out of his reach. */
-  target(): Coco | undefined {
+  /**
+   * What Action would throw at, if anything. The crab comes first, because it is the one that
+   * can hurt him, then what a gull took, then whatever is nearest the sand and out of his reach.
+   */
+  target(): Mark | undefined {
     // Nothing is thrown at twice: what a coconut is on its way to is left alone.
     const taken = new Set(this.cocos.filter((c) => c.state === 'thrown').map((c) => c.aim));
-    const thief = this.cocos.find((c) => c.state === 'gull' && !taken.has(c.id)) ?? this.cocos.find((c) => c.state === 'crab' && !taken.has(c.id));
-    if (thief) return thief;
+    const k = this.crab;
+    if (k && k.state === 'walk' && !taken.has('crab')) return { what: 'crab', x: k.x, y: FIELD.ground - CRAB.height };
+    const held = this.cocos.find((c) => c.state === 'gull' && !taken.has(c.id));
+    if (held) return { what: 'gull', x: held.x, y: held.y, coco: held };
     let best: Coco | undefined;
     let bestT = Infinity;
     let near: Coco | undefined;
@@ -354,7 +374,8 @@ export class Sim {
         if (t < nearT) [near, nearT] = [c, t];
       } else if (t < bestT) [best, bestT] = [c, t];
     }
-    return best ?? near;
+    const coco = best ?? near;
+    return coco && { what: 'coco', x: coco.x, y: coco.y, coco };
   }
 
   /** What Action does now, for the strip at the foot of the view. */
@@ -459,6 +480,7 @@ export class Sim {
     h.throwT = Math.max(0, h.throwT - dt);
     h.catchT = Math.max(0, h.catchT - dt);
     h.bumpT = Math.max(0, h.bumpT - dt);
+    h.hurtT = Math.max(0, h.hurtT - dt);
     this.wobbleRest = Math.max(0, this.wobbleRest - dt);
     h.wading = this.tide.edge > 0 && h.x < this.tide.edge;
 
@@ -537,10 +559,10 @@ export class Sim {
     let px = target.x;
     let py = target.y;
     for (let i = 0; i < 4; i++) {
-      [px, py] = this.whereIn(target, eta);
+      [px, py] = target.coco ? this.whereIn(target.coco, eta) : [this.crabIn(eta), target.y];
       eta = Math.max(0.05, Math.hypot(px - x, py - y) / COCO.throwSpeed);
     }
-    this.cocos.push({ id: this.nextId++, kind, state: 'thrown', x, y, vx: (px - x) / eta, vy: (py - y) / eta, g: 0, t: 0, rest: 0, landX: px, palm: 'left', aim: target.id, eta });
+    this.cocos.push({ id: this.nextId++, kind, state: 'thrown', x, y, vx: (px - x) / eta, vy: (py - y) / eta, g: 0, t: 0, rest: 0, landX: px, palm: 'left', aim: target.coco?.id ?? 'crab', eta });
     h.throwT = HERO.throwTime;
     this.emit({ type: 'throw', kind });
   }
@@ -548,8 +570,20 @@ export class Sim {
   /** Where something will be in a moment, if nothing happens to it. */
   private whereIn(c: Coco, t: number): [number, number] {
     if (c.state === 'gull' && this.gull) return [this.gull.x + this.gull.dir * GULL.away * t, this.gull.y + 7 - GULL.rise * t];
-    if (c.state === 'crab' && this.crab) return [this.crab.x - CRAB.carry * t, c.y];
     return [c.x + c.vx * t, Math.min(FLOOR, c.y + c.vy * t + 0.5 * c.g * t * t)];
+  }
+
+  /** How fast the crab walks: a little faster each day. */
+  private get crabSpeed(): number {
+    return CRAB.walk + CRAB.faster * this.plan.day;
+  }
+
+  /** Where the crab will be in a moment, if it walks on and turns at the end of its walk. */
+  private crabIn(t: number): number {
+    const k = this.crab;
+    if (!k) return 0;
+    const x = k.x + k.dir * this.crabSpeed * t;
+    return x > CRAB.to ? 2 * CRAB.to - x : x < CRAB.from ? 2 * CRAB.from - x : x;
   }
 
   private unloadOne(): void {
@@ -574,7 +608,7 @@ export class Sim {
     this.score += this.bonus;
     if (this.clean) this.stats.clean += 1;
     // Nothing falls while the crate is swapped: what was in the air is let off.
-    for (const c of this.cocos) if (c.state !== 'dog' && c.state !== 'loose') this.emit({ type: 'poof', x: c.x, y: c.y });
+    for (const c of this.cocos) if (c.state !== 'dog') this.emit({ type: 'poof', x: c.x, y: c.y });
     this.cocos = this.cocos.filter((c) => c.state === 'dog');
     this.gull = undefined;
     this.crab = undefined;
@@ -651,7 +685,6 @@ export class Sim {
   }
 
   private stepCocos(dt: number): void {
-    const h = this.hero;
     const push = this.push;
     for (const c of this.cocos.slice()) {
       c.t += dt;
@@ -679,13 +712,6 @@ export class Sim {
         else if (c.rest <= 0 && c.vy > 0) this.reachFor(c);
       } else if (c.state === 'thrown') {
         this.stepThrown(c, dt);
-      } else if (c.state === 'loose') {
-        if (h.state === 'walk' && Math.abs(c.x - h.x) <= HERO.reach && this.load + weightOf(c.kind) <= TUNING.carry) {
-          this.remove(c);
-          h.stack.push(c.kind);
-          h.catchT = 0.2;
-          this.emit({ type: 'pickup', kind: c.kind });
-        }
       }
     }
   }
@@ -764,31 +790,25 @@ export class Sim {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
     c.eta = (c.eta ?? 0) - dt;
+    if (c.aim === 'crab') {
+      this.stepThrownAtCrab(c);
+      return;
+    }
     const target = this.cocos.find((o) => o.id === c.aim);
-    const live = target && (target.state === 'fall' || target.state === 'gull' || target.state === 'crab');
+    const live = target && (target.state === 'fall' || target.state === 'gull');
     if (!target || !live) {
-      // What it was thrown at is gone: it comes down by itself.
-      this.fallFrom(c, c.x + sign(c.vx) * 12, 8);
-      this.emit({ type: 'miss' });
+      this.lostAim(c);
       return;
     }
     if (Math.hypot(target.x - c.x, target.y - c.y) > COCO.hit && c.eta > 0) return;
     if (target.state === 'gull' && this.gull) {
+      // The gull lets go of what it took: both come down again.
       this.gull.state = 'flee';
       this.gull.coco = undefined;
-      this.thiefHit(c, target, 'gull');
-    } else if (target.state === 'crab' && this.crab) {
-      this.crab.state = 'hide';
-      this.crab.t = 0;
-      this.crab.coco = undefined;
-      target.state = 'loose';
-      target.y = FLOOR;
-      target.vx = target.vy = 0;
       this.score += SCORE.thief;
       this.stats.thieves += 1;
-      this.fallFrom(c, c.x + this.between(-30, 30), COCO.pop);
-      this.emit({ type: 'hit', x: target.x, y: target.y, points: SCORE.thief, combo: this.combo, thief: 'crab' });
-      this.emit({ type: 'crabDrop', scared: false, points: 0, x: target.x });
+      this.popApart(c, target);
+      this.emit({ type: 'hit', x: target.x, y: target.y, points: SCORE.thief, combo: this.combo, foe: 'gull' });
     } else {
       const points = hitPoints(this.combo);
       this.combo += 1;
@@ -800,11 +820,31 @@ export class Sim {
     }
   }
 
-  private thiefHit(thrown: Coco, held: Coco, thief: 'gull'): void {
-    this.score += SCORE.thief;
-    this.stats.thieves += 1;
-    this.popApart(thrown, held);
-    this.emit({ type: 'hit', x: held.x, y: held.y, points: SCORE.thief, combo: this.combo, thief });
+  /** One thrown at the crab: it knocks the crab on its back, and comes down again on his side of it. */
+  private stepThrownAtCrab(c: Coco): void {
+    const k = this.crab;
+    if (!k || k.state !== 'walk') {
+      this.lostAim(c);
+      return;
+    }
+    if (Math.hypot(k.x - c.x, FIELD.ground - CRAB.height - c.y) > COCO.hit && (c.eta ?? 0) > 0) return;
+    const side = sign(this.hero.x - k.x) || 1;
+    this.fallFrom(c, k.x + side * this.between(CRAB.back[0], CRAB.back[1]), COCO.pop);
+    this.flip(k);
+  }
+
+  /** The crab goes over on its back, by a coconut or by a dive, and is no trouble to anybody after that. */
+  private flip(k: Crab): void {
+    [k.state, k.t] = ['hit', 0];
+    this.score += SCORE.crab;
+    this.stats.crabs += 1;
+    this.emit({ type: 'hit', x: k.x, y: FIELD.ground - CRAB.height, points: SCORE.crab, combo: this.combo, foe: 'crab' });
+  }
+
+  /** What it was thrown at is gone: it comes down by itself. */
+  private lostAim(c: Coco): void {
+    this.fallFrom(c, c.x + sign(c.vx) * 12, 8);
+    this.emit({ type: 'miss' });
   }
 
   /** Two coconuts that met in the air: both go up and come down again, apart, and the thrown one later: time to get to both. */
@@ -946,67 +986,68 @@ export class Sim {
   private stepCrab(dt: number): void {
     if (this.plan.crab <= 0) return;
     const k = this.crab;
+    const h = this.hero;
     if (!k) {
       this.crabT -= dt;
-      if (this.crabT > 0 || this.crate.length === 0) return;
-      this.crab = { x: this.between(CRAB.from, CRAB.to), state: 'mound', t: 0 };
+      if (this.crabT > 0) return;
+      // It comes up somewhere along its walk, and never right beside him.
+      let x = this.between(CRAB.from, CRAB.to);
+      if (Math.abs(x - h.x) < CRAB.clear) {
+        const side = h.x - CRAB.clear >= CRAB.from && (x < h.x || h.x + CRAB.clear > CRAB.to) ? -1 : 1;
+        x = clamp(h.x + side * CRAB.clear, CRAB.from, CRAB.to);
+      }
+      this.crab = { x, dir: h.x < x ? -1 : 1, state: 'mound', t: 0, out: 0 };
       this.emit({ type: 'crab' });
       return;
     }
     k.t += dt;
-    const h = this.hero;
-    const near = h.state !== 'sunk' && Math.abs(h.x - k.x) <= CRAB.near;
-    const hide = (): void => {
-      k.state = 'hide';
-      k.t = 0;
-      this.emit({ type: 'crabHide' });
-    };
-    if (k.state === 'mound') {
-      if (k.t >= CRAB.mound) [k.state, k.t] = ['walk', 0];
-    } else if (k.state === 'walk') {
-      k.x += CRAB.walk * dt;
-      if (near) {
-        this.stats.scared += 1;
-        hide();
-      } else if (k.x >= CRAB.crate) [k.state, k.t] = ['lift', 0];
-    } else if (k.state === 'lift') {
-      if (near) {
-        this.stats.scared += 1;
-        hide();
-      } else if (k.t >= CRAB.lift) {
-        const kind = this.crate.pop();
-        if (!kind) hide();
-        else {
-          k.coco = { id: this.nextId++, kind, state: 'crab', x: k.x, y: FIELD.ground - 12, vx: 0, vy: 0, g: 0, t: 0, rest: 0, landX: k.x, palm: 'right' };
-          this.cocos.push(k.coco);
-          [k.state, k.t] = ['carry', 0];
-          this.emit({ type: 'crabTake' });
-        }
-      }
-    } else if (k.state === 'carry') {
-      k.x -= CRAB.carry * dt;
-      const c = k.coco;
-      if (c) [c.x, c.y] = [k.x, FIELD.ground - 12];
-      if (near && c) {
-        // He walks at it: it drops what it took and digs itself in.
-        c.state = 'loose';
-        c.y = FLOOR;
-        k.coco = undefined;
-        this.score += SCORE.scare;
-        this.stats.scared += 1;
-        this.emit({ type: 'crabDrop', scared: true, points: SCORE.scare, x: c.x });
-        hide();
-      } else if (k.x <= CRAB.gone) {
-        if (c) this.remove(c);
-        this.stats.stolen += 1;
-        this.emit({ type: 'crabAway' });
-        this.crab = undefined;
-        this.crabT = this.plan.crab * this.between(0.8, 1.2);
-      }
-    } else if (k.t >= 0.5) {
+    const gone = (): void => {
       this.crab = undefined;
       this.crabT = this.plan.crab * this.between(0.8, 1.2);
-    }
+    };
+    if (k.state === 'mound') {
+      if (k.t < CRAB.mound) return;
+      // Out it comes, and off towards where he is now.
+      [k.state, k.t] = ['walk', 0];
+      k.dir = h.x < k.x ? -1 : 1;
+    } else if (k.state === 'walk') {
+      k.out += dt;
+      k.x += k.dir * this.crabSpeed * dt;
+      if (k.x >= CRAB.to || k.x <= CRAB.from) {
+        k.x = clamp(k.x, CRAB.from, CRAB.to);
+        k.dir = k.x >= CRAB.to ? -1 : 1;
+      }
+      const down = h.state === 'cheer' || h.state === 'sunk';
+      // A dive that meets it head on sends it over: with empty hands that is all he has against it.
+      const tackled = h.state === 'dive' && (k.x - h.x) * h.facing >= 0 && Math.abs(k.x - (h.x + h.facing * 6)) <= HERO.diveReach;
+      if (tackled) this.flip(k);
+      else if (!down && h.hurtT <= 0 && Math.abs(h.x - k.x) <= CRAB.near) this.pinch(k);
+      else if (k.out >= CRAB.out) {
+        [k.state, k.t] = ['hide', 0];
+        this.emit({ type: 'crabHide' });
+      }
+    } else if (k.state === 'pinch') {
+      if (k.t < CRAB.pinch) return;
+      [k.state, k.t] = ['hide', 0];
+      this.emit({ type: 'crabHide' });
+    } else if (k.state === 'hit') {
+      if (k.t >= CRAB.flip) gone();
+    } else if (k.t >= 0.5) gone();
+  }
+
+  /** The crab got to him: a life, the top coconut of his tower, and a step back. */
+  private pinch(k: Crab): void {
+    const h = this.hero;
+    [k.state, k.t] = ['pinch', 0];
+    k.took = h.stack.pop();
+    this.lives -= 1;
+    this.clean = false;
+    this.stats.pinched += 1;
+    h.hurtT = HERO.hurt;
+    h.unloading = false;
+    if (h.state === 'walk') h.vx = (sign(h.x - k.x) || -k.dir) * HERO.knock;
+    this.emit({ type: 'pinch', x: k.x, lives: this.lives, took: k.took });
+    if (this.lives <= 0) this.over();
   }
 
   private stepBoy(dt: number): void {
