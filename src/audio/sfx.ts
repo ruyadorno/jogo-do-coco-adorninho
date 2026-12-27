@@ -141,6 +141,12 @@ const EFFECTS = {
   },
   level: (_n = 0) => tune(['G5', 'C6', 'E6'], 0.08, { type: 'triangle', gain: 0.22 }),
   clear: (_n = 0) => tune(['C5', 'E5', 'G5', 'C6', 'G5', 'C6', 'E6', 'G6'], 0.1),
+  // One left in the air as the crate fills goes off: a glint, a step higher than the one before it.
+  spark: (n = 1) => {
+    tone({ type: 'triangle', from: climb(n + 1), dur: 0.1, gain: 0.2 });
+    tone({ type: 'sine', from: climb(n + 1) * 2, to: climb(n + 1) * 3, dur: 0.12, gain: 0.08, at: 0.03 });
+    hiss({ from: 6000, to: 9000, dur: 0.06, gain: 0.05, kind: 'highpass' });
+  },
   over: (_n = 0) => tune(['G4', 'E4', 'C4', 'G3'], 0.22, { type: 'triangle', gain: 0.3 }),
   extraLife: (_n = 0) => tune(['E5', 'G5', 'B5', 'E6', 'B5', 'E6'], 0.08),
   ice: (_n = 0) => tune(['B5', 'E6', 'B6'], 0.06, { type: 'sine', gain: 0.22 }),

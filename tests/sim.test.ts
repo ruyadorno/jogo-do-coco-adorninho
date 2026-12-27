@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/game/bot';
 import { TIMES, levelPlan } from '../src/game/levels';
-import { type Input, type Script, Sim, type SimEvent, deliveryPoints, hitPoints, loadOf } from '../src/game/sim';
+import { type Input, type Script, Sim, type SimEvent, aloftPoints, deliveryPoints, hitPoints, loadOf } from '../src/game/sim';
 import { COCO, CRAB, FIELD, LEVELS, SCORE, TUNING } from '../src/tuning';
 
 const NONE: Input = { left: false, right: false, action: false };
@@ -100,6 +100,38 @@ describe('the crate', () => {
     expect(sim.crate).toHaveLength(0);
     // A level with no life lost brings Caramelo to the next one.
     expect(sim.dog).toBeDefined();
+  });
+
+  it('leaves nothing to fall when it fills: what was in the air goes off for half its points, the lowest first', () => {
+    const drops: Script['drops'] = [
+      { at: 0, palm: 'left', x: 40 },
+      { at: 0.5, palm: 'right', x: 70, kind: 'gold' },
+      { at: 1.45, palm: 'left', x: 100 },
+    ];
+    const sim = new Sim({ script: { drops }, stack: ['green'], heroX: FIELD.right - 24, crate: Array(TUNING.firstCrate - 1).fill('green') });
+    // He waits for both to be on their way down, and then puts the last one in.
+    run(sim, 6, (s) => (s.time > 1.3 ? RIGHT : NONE), (e) => e.type === 'clear');
+    expect(sim.phase).toBe('clear');
+    // The third had not let go of its palm yet: it stays there, and pays nothing.
+    expect(sim.time).toBeGreaterThan(1.45);
+    expect(sim.time - 1.45).toBeLessThan(COCO.hang);
+    expect(sim.cocos.map((c) => c.state)).toEqual(['aloft', 'aloft']);
+    const before = sim.score;
+    const after = run(sim, LEVELS.clear + 1, NONE, (e) => e.type === 'level');
+    const sparks = after.filter((e) => e.type === 'spark');
+    expect(sparks.map((e) => [e.kind, e.points, e.nth])).toEqual([
+      ['green', aloftPoints('green'), 1],
+      ['gold', aloftPoints('gold'), 2],
+    ]);
+    expect(sparks[0]!.y).toBeGreaterThan(sparks[1]!.y);
+    expect(aloftPoints('green')).toBe(deliveryPoints(1, 'green') / 2);
+    expect(aloftPoints('gold')).toBe(deliveryPoints(1, 'gold') / 2);
+    expect(sim.score).toBe(before + aloftPoints('green') + aloftPoints('gold'));
+    // None of it came down: the next level begins with the lives he had and an empty sky.
+    expect(types(after)).not.toContain('crack');
+    expect(sim.lives).toBe(TUNING.startLives);
+    expect(sim.level).toBe(2);
+    expect(sim.cocos).toHaveLength(0);
   });
 });
 
