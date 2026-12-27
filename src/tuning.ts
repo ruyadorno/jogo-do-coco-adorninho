@@ -45,8 +45,9 @@ export const HERO = {
   /** Every coconut past this many slows him by `weight` of his speed. */
   lightLoad: 3,
   weight: 0.055,
-  /** He catches what comes down within this far of his middle. */
-  reach: 11,
+  /** He catches what comes down within this far of his middle, from this far above the top of what he carries down to the sand. */
+  reach: 14,
+  catchAbove: 7,
   /** His arms, above the sand, and how much each coconut adds to the tower. */
   arms: 25,
   stackStep: 6.3,

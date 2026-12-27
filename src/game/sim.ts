@@ -750,20 +750,21 @@ export class Sim {
           c.vx = 0;
         }
         c.landX = this.landing(c);
-        if (c.y >= FLOOR) this.land(c);
-        else if (c.rest <= 0 && c.vy > 0) this.reachFor(c);
+        // What touches the sand within his reach is still his: the sand gets only what he did not get to.
+        const his = c.rest <= 0 && c.vy > 0 && this.reachFor(c);
+        if (!his && c.y >= FLOOR) this.land(c);
       } else if (c.state === 'thrown') {
         this.stepThrown(c, dt);
       }
     }
   }
 
-  /** A falling coconut within his reach: caught, or bounced off a tower that has no room. */
-  private reachFor(c: Coco): void {
+  /** A falling coconut within his reach: caught, or bounced off a tower that has no room. It says whether it was. */
+  private reachFor(c: Coco): boolean {
     const h = this.hero;
     const diving = h.state === 'dive' && Math.abs(c.x - (h.x + h.facing * 6)) <= HERO.diveReach && FIELD.ground - c.y <= HERO.diveHeight;
-    const standing = h.state === 'walk' && Math.abs(c.x - h.x) <= HERO.reach && c.y >= this.topY - 2 && c.y <= FIELD.ground - 6;
-    if (!diving && !standing) return;
+    const standing = h.state === 'walk' && Math.abs(c.x - h.x) <= HERO.reach && c.y >= this.topY - HERO.catchAbove;
+    if (!diving && !standing) return false;
     if (c.kind === 'ice') {
       // He drinks it there and then: a life back, or points when none is missing.
       const life = this.lives < TUNING.maxLives;
@@ -774,10 +775,11 @@ export class Sim {
       this.remove(c);
       h.catchT = 0.25;
       this.emit({ type: 'ice', life, x: c.x, y: c.y, points });
-      return;
+      return true;
     }
     if (this.load + weightOf(c.kind) > TUNING.carry) {
       // One too many: it bounces off the top and comes down beside him.
+      c.y = Math.min(c.y, FLOOR - 1);
       c.vy = -Math.sqrt(2 * c.g * COCO.bonkPop);
       let side = c.x >= h.x ? 1 : -1;
       if (h.x + side * COCO.bonkAside > FIELD.landRight || h.x + side * COCO.bonkAside < FIELD.landLeft) side = -side;
@@ -786,7 +788,7 @@ export class Sim {
       h.bumpT = 0.3;
       this.stats.bonks += 1;
       this.emit({ type: 'bonk', x: c.x, y: c.y });
-      return;
+      return true;
     }
     this.remove(c);
     h.stack.push(c.kind);
@@ -795,6 +797,7 @@ export class Sim {
     this.stats.caught += 1;
     if (diving) this.stats.diveCatches += 1;
     this.emit({ type: 'catch', kind: c.kind, load: this.load, dive: diving, x: c.x, y: c.y });
+    return true;
   }
 
   private land(c: Coco): void {

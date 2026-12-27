@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/game/bot';
 import { TIMES, levelPlan } from '../src/game/levels';
 import { type Input, type Script, Sim, type SimEvent, aloftPoints, deliveryPoints, hitPoints, loadOf } from '../src/game/sim';
-import { COCO, CRAB, FIELD, LEVELS, SCORE, TUNING } from '../src/tuning';
+import { COCO, CRAB, FIELD, HERO, LEVELS, SCORE, TUNING } from '../src/tuning';
 
 const NONE: Input = { left: false, right: false, action: false };
 const LEFT: Input = { ...NONE, left: true };
@@ -40,6 +40,34 @@ describe('a coconut', () => {
     expect(types(events)).toContain('catch');
     expect(sim.hero.stack).toEqual(['green']);
     expect(sim.score).toBe(SCORE.catch);
+    expect(sim.lives).toBe(TUNING.startLives);
+  });
+
+  it('is caught as far aside as his reach, and no further', () => {
+    // From the palm on the left, so that neither comes any nearer on its way down.
+    const near = new Sim({ script: one(84 - HERO.reach), heroX: 84 });
+    expect(types(run(near, 8, NONE, (e) => e.type === 'catch' || e.type === 'crack'))).toContain('catch');
+    const far = new Sim({ script: one(84 - HERO.reach - 1), heroX: 84 });
+    expect(types(run(far, 8, NONE, (e) => e.type === 'catch' || e.type === 'crack'))).toContain('crack');
+  });
+
+  it('is caught a little above his arms, before it gets to them', () => {
+    const sim = new Sim({ script: one(84), heroX: 84 });
+    const caught = run(sim, 8, NONE, (e) => e.type === 'catch').find((e) => e.type === 'catch');
+    const arms = FIELD.ground - HERO.arms;
+    expect(caught && caught.type === 'catch' && caught.y).toBeGreaterThanOrEqual(arms - HERO.catchAbove);
+    expect(caught && caught.type === 'catch' && caught.y).toBeLessThan(arms - HERO.catchAbove + 3);
+  });
+
+  it('is still his on the step it touches the sand, if he is there by then', () => {
+    const sim = new Sim({ script: one(120), heroX: 60 });
+    const sand = FIELD.ground - FIELD.radius;
+    const lands = (s: Sim): boolean => s.cocos.some((c) => c.state === 'fall' && c.y + (c.vy + c.g * TUNING.step) * TUNING.step >= sand);
+    for (let i = 0; i < 600 && !lands(sim); i++) sim.step(NONE);
+    sim.hero.x = 120;
+    const events = sim.step(NONE);
+    expect(types(events)).toContain('catch');
+    expect(types(events)).not.toContain('crack');
     expect(sim.lives).toBe(TUNING.startLives);
   });
 
