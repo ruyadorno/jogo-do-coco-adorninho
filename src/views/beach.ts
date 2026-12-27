@@ -17,7 +17,9 @@ export const HORIZON = 104;
 
 export interface HourArt {
   shore: number;
+  /** The row the sand begins at, and the row its picture goes at: higher, by what stands on the sand against the water. */
   sandTop: number;
+  sandAt: number;
   sea: SeaArt;
   /** What every sprite on the sand is tinted with at this hour. */
   tint: string;
@@ -119,7 +121,7 @@ export class BeachView {
     this.seaTexture.refresh();
     add(scene.add.image(0, HORIZON, SEA_CANVAS.key).setOrigin(0, 0).setDepth(2));
 
-    add(scene.add.image(0, this.art.sandTop, `${hour}-sand`).setOrigin(0, 0).setDepth(4));
+    add(scene.add.image(0, this.art.sandAt, `${hour}-sand`).setOrigin(0, 0).setDepth(4));
     add(scene.add.image(0, 0, `${hour}-palms`).setOrigin(0, 0).setDepth(7));
     this.crowns = (['left', 'right'] as const).map((side, i) => {
       const c = CROWNS[side];

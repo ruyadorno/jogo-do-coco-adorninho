@@ -3,6 +3,7 @@
   "midday": {
    "shore": 158,
    "sandTop": 164,
+   "sandAt": 158,
    "sea": {
     "colours": {
      "dark": "#0a5cb0",
@@ -28,6 +29,7 @@
   "afternoon": {
    "shore": 160,
    "sandTop": 166,
+   "sandAt": 158,
    "sea": {
     "colours": {
      "dark": "#0a5cac",
@@ -53,6 +55,7 @@
   "sunset": {
    "shore": 170,
    "sandTop": 176,
+   "sandAt": 153,
    "sea": {
     "colours": {
      "dark": "#5a2c78",
@@ -79,6 +82,7 @@
   "night": {
    "shore": 168,
    "sandTop": 174,
+   "sandAt": 153,
    "sea": {
     "colours": {
      "dark": "#081840",
@@ -105,6 +109,7 @@
   "sunrise": {
    "shore": 166,
    "sandTop": 172,
+   "sandAt": 153,
    "sea": {
     "colours": {
      "dark": "#6c68a8",
@@ -131,6 +136,7 @@
   "morning": {
    "shore": 156,
    "sandTop": 162,
+   "sandAt": 161,
    "sea": {
     "colours": {
      "dark": "#0c68b8",
