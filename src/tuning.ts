@@ -32,7 +32,7 @@ export const FIELD = {
   bunch: 9,
   /** The crate's left edge and its top, as it is drawn: it stands three pixels into the sand. */
   crateX: 180,
-  crateY: 183,
+  crateY: 186,
   /** A coconut touches the sand when its middle is this far above it. */
   radius: 5,
 } as const;

@@ -105,7 +105,7 @@ def target():
 
 
 # ------------------------------------------------------------------ the crate
-CRATE_W, CRATE_H = 56, 24
+CRATE_W, CRATE_H = 56, 21
 ROWS = (6, 5, 4, 3, 2, 1)
 FULL = sum(ROWS)        # 21 coconuts: three armfuls of seven
 
@@ -131,10 +131,10 @@ def crate_back():
 
 def crate_front(word='COCO'):
     """The near side: two slats, low enough to show what is inside, with what it holds stencilled on: ÁGUA DE in small
-    letters on the upper slat, and COCO under it with the flag."""
+    letters on the upper slat, which is no taller than they need, and COCO under it with the flag."""
     P = Painter(CRATE_W, CRATE_H)
     P.rect(2, 5, CRATE_W - 2, CRATE_H - 2, C('#3a2412'))          # the dark between the slats
-    for y0, y1 in ((4.6, 13.6), (14.6, CRATE_H - 1.6)):
+    for y0, y1 in ((4.6, 10.6), (11.6, CRATE_H - 1.6)):
         P.grr((1, y0, CRATE_W - 1, y1), 0.7, [(0, C('#f4d898')), (0.2, C('#dcb470')), (0.85, C('#b88a4c')), (1, C('#8f6234'))])
         r = random.Random(int(y0 * 10))
         for _ in range(5):          # the grain
@@ -148,12 +148,12 @@ def crate_front(word='COCO'):
     im = pop(pixels(P, colors=14))
     ink = (112, 48, 30, 255)
     left = 22 - text_width(word, 'arcade') // 2
-    text(im, left, 8, 'AGUA DE', ink, 'tiny')
-    # The acute of ÁGUA, by hand: the small font's own stands a row too high for the slat.
-    for x, y in ((left + 3, 5), (left + 2, 6)):
+    text(im, left, 6, 'AGUA DE', ink, 'tiny')
+    # The acute of ÁGUA, by hand: the small font's own stands too high for the slat.
+    for x, y in ((left + 4, 4), (left + 3, 5)):
         im.putpixel((x, y), ink)
-    text(im, left, 15, word, ink, 'arcade')
-    im.alpha_composite(flag(), (40, 15))
+    text(im, left, 12, word, ink, 'arcade')
+    im.alpha_composite(flag(), (40, 12))
     return im
 
 
