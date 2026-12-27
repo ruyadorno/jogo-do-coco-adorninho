@@ -88,7 +88,7 @@ class Shot:
         im.alpha_composite(layer('sky'))
         im.alpha_composite(layer('clouds').crop((clouds, 0, clouds + V, 104)))
         beach.Sea(BS.HOURS[hour]).draw(im, 0, t)
-        im.alpha_composite(layer('sand'), (0, info['sandTop']))
+        im.alpha_composite(layer('sand'), (0, info['sandAt']))
         im.alpha_composite(layer('palms'))
         for side in ('left', 'right'):
             c = SCENE['crowns'][side]

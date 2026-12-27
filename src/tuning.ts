@@ -45,8 +45,9 @@ export const HERO = {
   /** Every coconut past this many slows him by `weight` of his speed. */
   lightLoad: 3,
   weight: 0.055,
-  /** He catches what comes down within this far of his middle. */
-  reach: 11,
+  /** He catches what comes down within this far of his middle, from this far above the top of what he carries down to the sand. */
+  reach: 14,
+  catchAbove: 7,
   /** His arms, above the sand, and how much each coconut adds to the tower. */
   arms: 25,
   stackStep: 6.3,
@@ -109,6 +110,8 @@ export const SCORE = {
   clear: 1000,
   clean: 2,
   dog: 100,
+  /** One still in the air when the crate fills pays this share of what the crate pays for it. */
+  aloft: 0.5,
 } as const;
 
 /** How the levels get harder. A level is one crate, and six of them are a day. */
@@ -127,6 +130,10 @@ export const LEVELS = {
   /** A breath at the start of a level, and how long the crate swap takes at its end. */
   intro: 1.6,
   clear: 5.4,
+  /** What a full crate leaves in the air goes off in sparkles: the wait before the first, the time from one to the next, and how fast they drift up meanwhile. */
+  aloftWait: 0.4,
+  aloftEach: 0.14,
+  aloftRise: 9,
   /** Where he stands while the crate is swapped: aside, out of the way. */
   aside: 108,
   /** A chance of a golden coconut from this level on, and at midday, when they are the hour's own. */

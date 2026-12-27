@@ -18,7 +18,7 @@ Three buttons: **Left**, **Action**, **Right** (A, S, D or the arrow keys and Sp
 - He carries seven at most. Walk into the crate and they go in one at a time; each one of the same visit pays more than the one before (100, 150, 200 and so on), so a tall tower is worth the risk. A tall tower also walks more slowly, and an eighth coconut bounces off the top.
 - **Action** throws the top coconut at one he cannot reach: both pop up and come down again, and each hit before anything touches the sand pays double the last. With empty hands Action is a dive along the sand.
 - Action picks what to throw at by itself: the crab first, because it is the one that can hurt him, then what a gull took, then a coconut that falls.
-- A level is one crate (14 coconuts the first time, 21 after that). Seu Zé wheels the full crate away and leaves an empty one. A level with no life lost doubles its bonus and brings Caramelo, the dog, to the next one: he saves a few that would have hit the sand.
+- A level is one crate (14 coconuts the first time, 21 after that). Seu Zé wheels the full crate away and leaves an empty one. What was still in the air when the crate filled does not fall: it goes off in sparkles, for half of what the crate pays for it. A level with no life lost doubles its bonus and brings Caramelo, the dog, to the next one: he saves a few that would have hit the sand.
 - Golden coconuts pay five times. A dry one takes two places in his arms. A cold one, when a life is missing, gives it back.
 
 A level is also an hour of the day, each with its own light, shadows, tune and trouble:

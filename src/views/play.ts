@@ -152,10 +152,10 @@ export class PlayView {
     this.add(label, 0.85, { vy: -20 });
   }
 
-  private sparkle(x: number, y: number, n = 1): void {
+  private sparkle(x: number, y: number, n = 1, r = 7, wait = 0.04): void {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + x;
-      this.burst(['sparkle-0', 'sparkle-1', 'sparkle-2'], x + (n > 1 ? Math.cos(a) * 7 : 0), y + (n > 1 ? Math.sin(a) * 7 : 0), 0.3, { wait: i * 0.04 });
+      this.burst(['sparkle-0', 'sparkle-1', 'sparkle-2'], x + (n > 1 ? Math.cos(a) * r : 0), y + (n > 1 ? Math.sin(a) * r : 0), 0.3, { wait: i * wait });
     }
   }
 
@@ -207,8 +207,12 @@ export class PlayView {
       case 'crabHide':
         this.burst(['splash-0', 'splash-1', 'splash-2'], sim.crab?.x ?? 0, FIELD.ground + 4, 0.35, {}, 1);
         break;
-      case 'poof':
+      case 'spark':
+        // It goes off where it was: a glint, a ring of them, and a wider ring after it.
         this.sparkle(e.x, e.y);
+        this.sparkle(e.x, e.y, 6, 7, 0.015);
+        this.sparkle(e.x + 0.5, e.y, 7, 14, 0.02);
+        this.popup(e.x, e.y - 8, `+${e.points}`, e.kind === 'gold' ? INK.yellow : e.kind === 'ice' ? 0x9ae8ff : INK.white);
         break;
       case 'boyCatch':
         this.sparkle(e.x, FIELD.ground - 26, 3);
@@ -287,7 +291,8 @@ export class PlayView {
         this.cocos.set(c.id, view);
       }
       const { image, shadow } = view;
-      const spin = c.state === 'thrown' ? 22 : c.state === 'fall' ? 9 : 0;
+      const aloft = c.state === 'aloft';
+      const spin = c.state === 'thrown' ? 22 : c.state === 'fall' ? 9 : aloft ? 5 : 0;
       const turn = (Math.floor(c.t * spin) + c.id * 3) % 8;
       let x = c.x;
       const y = c.y;
@@ -299,6 +304,8 @@ export class PlayView {
         .setFrame(`coco-${c.kind}-${turn}`)
         .setPosition(Math.round(x), Math.round(y))
         .setDepth(c.state === 'hang' ? 15.5 : 14)
+        // One left in the air by a full crate swells as its turn to go off comes.
+        .setScale(aloft ? 1 + 0.35 * Math.max(0, 1 - ((c.fuse ?? 0) - c.t) / LEVELS.aloftEach) : 1)
         .setVisible(!held);
       // Where it will come down: a shadow that grows and darkens as it nears the sand.
       const shown = c.state === 'fall';

@@ -11,8 +11,8 @@ describe('the sound effects', () => {
     const union = sim.slice(sim.indexOf('export type SimEvent ='), sim.indexOf('export interface Stats'));
     const events = [...union.matchAll(/type: '(\w+)'/g)].map((m) => m[1]!);
     expect(events.length).toBeGreaterThan(30);
-    // What is seen and not heard: a coconut appearing in a palm, its puff when a level ends, and the tide's edge at rest.
-    const silent = new Set(['hang', 'poof', 'tideOut']);
+    // What is seen and not heard: a coconut appearing in a palm, and the tide's edge at rest.
+    const silent = new Set(['hang', 'tideOut']);
     for (const e of events) if (!silent.has(e)) expect(hear.includes(`case '${e}'`), e).toBe(true);
   });
 

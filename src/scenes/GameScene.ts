@@ -49,6 +49,7 @@ export class GameScene extends Phaser.Scene {
   private pressed = false;
   private overT = -1;
   private bannerT = 0;
+  private sparkT = 0;
   private plate!: Phaser.GameObjects.Rectangle;
   private banner!: Phaser.GameObjects.BitmapText;
   private under!: Phaser.GameObjects.BitmapText;
@@ -77,6 +78,7 @@ export class GameScene extends Phaser.Scene {
     this.pressed = false;
     this.overT = -1;
     this.bannerT = 0;
+    this.sparkT = 0;
     this.hints = [];
     this.hintT = 0;
     this.run = undefined;
@@ -154,9 +156,11 @@ export class GameScene extends Phaser.Scene {
 
   private drawUi(dt: number): void {
     const sim = this.sim;
-    // The level and its hour as it begins, and the bonus as its crate is taken away.
+    this.sparkT = Math.max(0, this.sparkT - dt);
+    // The level and its hour as it begins, and the bonus as its crate is taken away: not over
+    // what is still going off in the air, though. The banner waits for the last of it.
     if (sim.phase === 'intro') this.showBanner(true, fill(STR.game.level, { n: sim.level }), STR.game.hours[sim.plan.time]);
-    else if (sim.phase === 'clear' && sim.phaseT < 3.4) this.showBanner(true, STR.game.clear, fill(STR.game.bonus, { points: points(sim.bonus) }), sim.clean ? STR.game.clean : '');
+    else if (sim.phase === 'clear' && sim.phaseT < 3.4 && this.sparkT <= 0 && !sim.cocos.some((c) => c.state === 'aloft')) this.showBanner(true, STR.game.clear, fill(STR.game.bonus, { points: points(sim.bonus) }), sim.clean ? STR.game.clean : '');
     else if (sim.phase === 'over') this.showBanner(true, STR.game.gameOver, points(sim.score));
     else if (this.bannerT > 0) this.bannerT -= dt;
     else this.showBanner(false);
@@ -241,6 +245,9 @@ export class GameScene extends Phaser.Scene {
           this.bannerT = 1.2;
         }
         break;
+      case 'spark':
+        this.sparkT = 0.5;
+        break;
       case 'over':
         this.overT = 0;
         if (this.counts) {
@@ -285,6 +292,8 @@ export class GameScene extends Phaser.Scene {
         return sfx('unload', e.armful);
       case 'clear':
         return sfx('clear');
+      case 'spark':
+        return sfx('spark', e.nth);
       case 'over':
         return sfx('over');
       case 'gust':

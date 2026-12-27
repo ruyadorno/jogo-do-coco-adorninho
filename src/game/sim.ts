@@ -11,8 +11,11 @@ import { type LevelPlan, type TimeOfDay, levelPlan } from './levels';
 
 export type CocoKind = 'green' | 'gold' | 'dry' | 'ice';
 
-/** Where a coconut is: hanging in a palm about to let go, falling, thrown, in a gull's feet or in Caramelo's mouth. */
-export type CocoState = 'hang' | 'fall' | 'thrown' | 'gull' | 'dog';
+/**
+ * Where a coconut is: hanging in a palm about to let go, falling, thrown, in a gull's feet or in
+ * Caramelo's mouth. One that was still up when the crate filled is `aloft`, until it goes off in sparkles.
+ */
+export type CocoState = 'hang' | 'fall' | 'thrown' | 'gull' | 'dog' | 'aloft';
 
 export interface Coco {
   id: number;
@@ -36,6 +39,8 @@ export interface Coco {
   /** A thrown one: what it flies at, a coconut by its number or the crab, and the seconds until they meet. */
   aim?: number | 'crab';
   eta?: number;
+  /** One left aloft by a full crate: the seconds until it goes off. */
+  fuse?: number;
 }
 
 /** What Action would throw at: the crab, the coconut in a gull's feet, or one that falls. */
@@ -144,7 +149,7 @@ export type SimEvent =
   | { type: 'dive' }
   | { type: 'unload'; kind: CocoKind; points: number; crate: number; armful: number }
   | { type: 'clear'; level: number; bonus: number; clean: boolean }
-  | { type: 'poof'; x: number; y: number }
+  | { type: 'spark'; kind: CocoKind; x: number; y: number; points: number; nth: number }
   | { type: 'over' }
   | { type: 'gust'; dir: 1 | -1; warn: boolean }
   | { type: 'tide'; warn: boolean }
@@ -239,6 +244,14 @@ export function hitPoints(combo: number): number {
   return Math.min(SCORE.hitMost, SCORE.hit * 2 ** Math.max(0, combo));
 }
 
+/** What a cold coconut pays when no life is missing. */
+const ICE_POINTS = SCORE.deliver * 3;
+
+/** What one still in the air pays when the crate fills: a share of what it was worth in his hands. */
+export function aloftPoints(kind: CocoKind): number {
+  return Math.round((kind === 'ice' ? ICE_POINTS : deliveryPoints(1, kind)) * SCORE.aloft);
+}
+
 /** The row where a coconut touches the sand. */
 const FLOOR = FIELD.ground - FIELD.radius;
 
@@ -279,6 +292,8 @@ export class Sim {
   private iceDone = false;
   private unloadT = 0;
   private armful = 0;
+  /** How many of those left aloft by a full crate have gone off. */
+  private sparked = 0;
   private wobbleRest = 0;
   private gullT = 0;
   private crabT = 0;
@@ -401,6 +416,7 @@ export class Sim {
     this.time = 0;
     this.clean = true;
     this.combo = 0;
+    this.sparked = 0;
     this.spawnT = 0.2;
     this.spawned = 0;
     this.iceDone = false;
@@ -434,6 +450,7 @@ export class Sim {
       h.x = approach(h.x, Math.min(h.x, LEVELS.aside), HERO.speed * dt);
       h.vx = (h.x - before) / dt;
       h.facing = h.vx < 0 ? -1 : 1;
+      this.stepAloft(dt);
       this.stepDog(dt);
       if (this.phaseT >= LEVELS.clear) {
         const dog = this.clean;
@@ -607,9 +624,19 @@ export class Sim {
     this.bonus = SCORE.clear * this.level * (this.clean ? SCORE.clean : 1);
     this.score += this.bonus;
     if (this.clean) this.stats.clean += 1;
-    // Nothing falls while the crate is swapped: what was in the air is let off.
-    for (const c of this.cocos) if (c.state !== 'dog') this.emit({ type: 'poof', x: c.x, y: c.y });
-    this.cocos = this.cocos.filter((c) => c.state === 'dog');
+    // Nothing falls while the crate is swapped. What had not let go of its palm stays in it, and
+    // what was in the air stays up and goes off in sparkles for a share of its points, the one
+    // nearest the sand first.
+    this.cocos = this.cocos.filter((c) => c.state !== 'hang');
+    const aloft = this.cocos.filter((c) => c.state !== 'dog');
+    aloft.sort((a, b) => b.y - a.y || a.id - b.id);
+    aloft.forEach((c, i) => {
+      c.vx = 0;
+      c.vy = -LEVELS.aloftRise;
+      c.state = 'aloft';
+      c.t = 0;
+      c.fuse = LEVELS.aloftWait + i * LEVELS.aloftEach;
+    });
     this.gull = undefined;
     this.crab = undefined;
     this.boy = undefined;
@@ -621,6 +648,21 @@ export class Sim {
     h.vx = 0;
     h.unloading = false;
     this.emit({ type: 'clear', level: this.level, bonus: this.bonus, clean: this.clean });
+  }
+
+  /** The ones a full crate left in the air drift up, and go off one after another. */
+  private stepAloft(dt: number): void {
+    for (const c of this.cocos.slice()) {
+      if (c.state !== 'aloft') continue;
+      c.t += dt;
+      c.y += c.vy * dt;
+      if (c.t < (c.fuse ?? 0)) continue;
+      const points = aloftPoints(c.kind);
+      this.sparked += 1;
+      this.score += points;
+      this.remove(c);
+      this.emit({ type: 'spark', kind: c.kind, x: c.x, y: c.y, points, nth: this.sparked });
+    }
   }
 
   private wobble(): void {
@@ -708,34 +750,36 @@ export class Sim {
           c.vx = 0;
         }
         c.landX = this.landing(c);
-        if (c.y >= FLOOR) this.land(c);
-        else if (c.rest <= 0 && c.vy > 0) this.reachFor(c);
+        // What touches the sand within his reach is still his: the sand gets only what he did not get to.
+        const his = c.rest <= 0 && c.vy > 0 && this.reachFor(c);
+        if (!his && c.y >= FLOOR) this.land(c);
       } else if (c.state === 'thrown') {
         this.stepThrown(c, dt);
       }
     }
   }
 
-  /** A falling coconut within his reach: caught, or bounced off a tower that has no room. */
-  private reachFor(c: Coco): void {
+  /** A falling coconut within his reach: caught, or bounced off a tower that has no room. It says whether it was. */
+  private reachFor(c: Coco): boolean {
     const h = this.hero;
     const diving = h.state === 'dive' && Math.abs(c.x - (h.x + h.facing * 6)) <= HERO.diveReach && FIELD.ground - c.y <= HERO.diveHeight;
-    const standing = h.state === 'walk' && Math.abs(c.x - h.x) <= HERO.reach && c.y >= this.topY - 2 && c.y <= FIELD.ground - 6;
-    if (!diving && !standing) return;
+    const standing = h.state === 'walk' && Math.abs(c.x - h.x) <= HERO.reach && c.y >= this.topY - HERO.catchAbove;
+    if (!diving && !standing) return false;
     if (c.kind === 'ice') {
       // He drinks it there and then: a life back, or points when none is missing.
       const life = this.lives < TUNING.maxLives;
-      const points = life ? 0 : SCORE.deliver * 3;
+      const points = life ? 0 : ICE_POINTS;
       if (life) this.lives += 1;
       this.score += points;
       this.stats.ice += 1;
       this.remove(c);
       h.catchT = 0.25;
       this.emit({ type: 'ice', life, x: c.x, y: c.y, points });
-      return;
+      return true;
     }
     if (this.load + weightOf(c.kind) > TUNING.carry) {
       // One too many: it bounces off the top and comes down beside him.
+      c.y = Math.min(c.y, FLOOR - 1);
       c.vy = -Math.sqrt(2 * c.g * COCO.bonkPop);
       let side = c.x >= h.x ? 1 : -1;
       if (h.x + side * COCO.bonkAside > FIELD.landRight || h.x + side * COCO.bonkAside < FIELD.landLeft) side = -side;
@@ -744,7 +788,7 @@ export class Sim {
       h.bumpT = 0.3;
       this.stats.bonks += 1;
       this.emit({ type: 'bonk', x: c.x, y: c.y });
-      return;
+      return true;
     }
     this.remove(c);
     h.stack.push(c.kind);
@@ -753,6 +797,7 @@ export class Sim {
     this.stats.caught += 1;
     if (diving) this.stats.diveCatches += 1;
     this.emit({ type: 'catch', kind: c.kind, load: this.load, dive: diving, x: c.x, y: c.y });
+    return true;
   }
 
   private land(c: Coco): void {
