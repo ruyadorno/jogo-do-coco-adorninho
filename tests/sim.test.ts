@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/game/bot';
 import { TIMES, levelPlan } from '../src/game/levels';
 import { type Input, type Script, Sim, type SimEvent, deliveryPoints, hitPoints, loadOf } from '../src/game/sim';
-import { COCO, FIELD, HERO, LEVELS, SCORE, TUNING } from '../src/tuning';
+import { COCO, CRAB, FIELD, HERO, LEVELS, SCORE, TUNING } from '../src/tuning';
 
 const NONE: Input = { left: false, right: false, action: false };
 const LEFT: Input = { ...NONE, left: true };
@@ -210,26 +210,86 @@ describe('the hours', () => {
     const sim = new Sim({ script, heroX: 130, stack: ['green'], seed: 3 });
     const events = run(sim, 9, NONE, (e) => e.type === 'gullTake' || e.type === 'crack');
     expect(types(events)).toContain('gullTake');
-    expect(sim.target()?.state).toBe('gull');
+    expect(sim.target()?.what).toBe('gull');
     const after = run(sim, 3, (s) => (s.hero.stack.length ? ACT : NONE), (e) => e.type === 'hit' || e.type === 'gullAway');
     const hit = after.find((e) => e.type === 'hit');
-    expect(hit && hit.type === 'hit' && hit.thief).toBe('gull');
+    expect(hit && hit.type === 'hit' && hit.foe).toBe('gull');
     expect(sim.cocos.some((c) => c.state === 'gull')).toBe(false);
     expect(sim.lives).toBe(TUNING.startLives);
   });
 
-  it('a crab takes a coconut out of the crate, and drops it when he walks at it', () => {
-    const sim = new Sim({ script: { drops: [], plan: { crab: 0.2 } }, heroX: 22, crate: ['green', 'gold'] });
-    const events = run(sim, 12, NONE, (e) => e.type === 'crabTake');
-    expect(types(events)).toContain('crabTake');
-    expect(sim.crate).toEqual(['green']);
-    const after = run(sim, 6, (s) => ({ ...NONE, right: s.hero.x < (s.crab?.x ?? 0) - 4, left: s.hero.x > (s.crab?.x ?? 0) + 4 }), (e) => e.type === 'crabDrop');
-    expect(types(after)).toContain('crabDrop');
-    run(sim, 2, (s) => {
-      const loose = s.cocos.find((c) => c.state === 'loose');
-      return { ...NONE, right: !!loose && s.hero.x < loose.x - 2, left: !!loose && s.hero.x > loose.x + 2 };
-    }, (e) => e.type === 'pickup');
-    expect(sim.hero.stack).toEqual(['gold']);
+  it('a crab comes up away from him, takes nothing from the crate and digs itself in again', () => {
+    const sim = new Sim({ script: { drops: [], plan: { crab: 0.2 } }, heroX: FIELD.right, crate: ['green', 'gold'] });
+    const events = run(sim, 4, RIGHT, (e) => e.type === 'crab');
+    expect(types(events)).toContain('crab');
+    expect(Math.abs(sim.crab!.x - sim.hero.x)).toBeGreaterThanOrEqual(CRAB.clear);
+    // Under the sand it is nothing to throw at, and at the crate he is out of its way.
+    expect(sim.target()).toBeUndefined();
+    const after = run(sim, CRAB.mound + CRAB.out + 2, RIGHT, (e) => e.type === 'crabHide');
+    expect(types(after)).toContain('crabHide');
+    expect(types(after)).not.toContain('pinch');
+    expect(sim.crate).toEqual(['green', 'gold']);
+    expect(sim.lives).toBe(TUNING.startLives);
+  });
+
+  it('a crab that touches him costs a life and the top coconut of his tower, once', () => {
+    const sim = new Sim({ script: { drops: [], plan: { crab: 0.2 } }, heroX: 60, stack: ['green', 'gold'] });
+    const events = run(sim, 12, NONE, (e) => e.type === 'pinch');
+    const pinch = events.find((e) => e.type === 'pinch');
+    expect(pinch && pinch.type === 'pinch' && pinch.took).toBe('gold');
+    expect(sim.lives).toBe(TUNING.startLives - 1);
+    expect(sim.hero.stack).toEqual(['green']);
+    expect(sim.clean).toBe(false);
+    // He stands where he is: the same crab does not pinch twice, and it digs in with what it took.
+    const after = run(sim, 3, NONE);
+    expect(types(after)).toContain('crabHide');
+    expect(types(after)).not.toContain('pinch');
+    expect(sim.lives).toBe(TUNING.startLives - 1);
+    expect(sim.cocos).toHaveLength(0);
+  });
+
+  it('the last life can go to a crab', () => {
+    const sim = new Sim({ script: { drops: [], plan: { crab: 0.2 } }, heroX: 60, lives: 1 });
+    const events = run(sim, 12, NONE, (e) => e.type === 'over');
+    expect(types(events)).toEqual(expect.arrayContaining(['pinch', 'over']));
+    expect(sim.phase).toBe('over');
+  });
+
+  it('a throw knocks the crab over, and what was thrown comes down again on his side', () => {
+    const sim = new Sim({ script: { drops: [], plan: { crab: 0.2 } }, heroX: 60, stack: ['green', 'green'] });
+    while (sim.crab?.state !== 'walk') sim.step(NONE);
+    expect(sim.action).toBe('throw');
+    const crabX = sim.crab!.x;
+    const events = run(sim, 2, (s) => (s.hero.stack.length === 2 ? ACT : NONE), (e) => e.type === 'hit');
+    const hit = events.find((e) => e.type === 'hit');
+    expect(hit && hit.type === 'hit' && [hit.foe, hit.points]).toEqual(['crab', SCORE.crab]);
+    expect(sim.crab?.state).toBe('hit');
+    const back = sim.cocos.find((c) => c.state === 'fall')!;
+    expect(Math.abs(back.landX - sim.hero.x)).toBeLessThan(Math.abs(crabX - sim.hero.x));
+    // On its back it hurts nobody: he walks over it and catches what he threw.
+    const after = run(sim, 6, (s) => ({ ...NONE, right: s.hero.x < back.landX - 2, left: s.hero.x > back.landX + 2 }), (e) => e.type === 'catch' || e.type === 'crack');
+    expect(types(after)).toContain('catch');
+    expect(sim.lives).toBe(TUNING.startLives);
+    expect(sim.stats.crabs).toBe(1);
+  });
+
+  it('Action aims at the crab before what a gull took, and at that before anything that falls', () => {
+    const script: Script = { drops: [{ at: 0, palm: 'left', x: 70 }, { at: 0.2, palm: 'right', x: 80 }], plan: { gull: 0.5 } };
+    const sim = new Sim({ script, heroX: 150, stack: ['green', 'green', 'green'], seed: 3 });
+    expect(sim.target()).toBeUndefined();
+    run(sim, 2.2, NONE);
+    expect(sim.target()?.what).toBe('coco');
+    run(sim, 9, NONE, (e) => e.type === 'gullTake');
+    expect(sim.cocos.some((c) => c.state === 'fall')).toBe(true);
+    expect(sim.target()?.what).toBe('gull');
+    sim.crab = { x: 60, dir: 1, state: 'walk', t: 0, out: 0 };
+    expect(sim.target()?.what).toBe('crab');
+    // One is on its way to the crab: the next is for the gull, and the one after for what falls.
+    sim.step(ACT);
+    expect(sim.cocos.find((c) => c.state === 'thrown')?.aim).toBe('crab');
+    expect(sim.target()?.what).toBe('gull');
+    sim.step(ACT);
+    expect(sim.target()?.what).toBe('coco');
   });
 
   it('the boy catches what he gets to first, and it costs no life', () => {

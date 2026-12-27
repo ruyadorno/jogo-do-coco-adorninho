@@ -123,7 +123,9 @@ export class HeroView {
 
     this.frame = frame;
     const x = Math.round(h.x);
-    this.sprite.setFrame(String(frame)).setFlipX(flip < 0).setPosition(x, FIELD.ground + lift);
+    // Pinched, he blinks until it stops smarting.
+    const shown = h.hurtT <= 0 || h.state === 'sunk' || Math.floor(h.hurtT * 14) % 2 === 0;
+    this.sprite.setFrame(String(frame)).setFlipX(flip < 0).setPosition(x, FIELD.ground + lift).setAlpha(shown ? 1 : 0.35);
     const stretch = Math.abs(shadow.kx) + shadow.ky;
     this.shadow.setPosition(x + shadow.kx * 16, FIELD.ground + 1 + shadow.ky * 14).setSize(24 + stretch * 26, 5 + shadow.ky * 30).setFillStyle(0x000000, shadow.alpha * 0.8);
     this.shadow.setVisible(h.state !== 'sunk');
@@ -144,6 +146,7 @@ export class HeroView {
         this.over[used++]!
           .setFrame(`coco-${kind}-0`)
           .setPosition(x + (slot[0] - 31.5) * flip, FIELD.ground + lift - (77 - slot[1]))
+          .setAlpha(this.sprite.alpha)
           .setVisible(true);
       }
     }

@@ -68,6 +68,9 @@ export const HERO = {
   wobbleFrom: 6,
   wobbleSpeed: 0.8,
   wobbleRest: 1.2,
+  /** Pinched: he is thrown back at this speed, and nothing pinches him again for this long. */
+  knock: 200,
+  hurt: 1.5,
 } as const;
 
 export const COCO = {
@@ -102,7 +105,7 @@ export const SCORE = {
   hit: 25,
   hitMost: 400,
   thief: 100,
-  scare: 50,
+  crab: 100,
   /** A level cleared pays this times the level, twice over when no life was lost in it. */
   clear: 1000,
   clean: 2,
@@ -171,24 +174,31 @@ export const GULL = {
   height: 92,
 } as const;
 
-/** The crab of the full moon. */
+/** The crab of the full moon: it takes nothing from the crate, it pinches. */
 export const CRAB = {
+  /** Seconds between two visits, at first and at least, and how much less each day. */
   every: 10,
   least: 5.5,
   less: 1.2,
-  /** A heap of sand shows where it comes up, this long, somewhere between these two places. */
+  /** A heap of sand shows where it comes up, this long, and never this near to him. */
   mound: 1.1,
-  from: 34,
-  to: 104,
-  walk: 34,
-  /** At the crate it needs this long to lift one out. */
-  lift: 0.55,
-  carry: 25,
-  /** He scares it by coming this close. */
-  near: 13,
-  /** Where it reaches into the crate, and where it is gone with what it took. */
-  crate: 172,
-  gone: 6,
+  clear: 46,
+  /** The two ends of its walk: short of the crate, where he is safe from it. */
+  from: 30,
+  to: 146,
+  /** How fast it walks, how much faster each day, and how long before it digs itself in again. */
+  walk: 30,
+  faster: 4,
+  out: 6,
+  /** It pinches what comes this close: a life, and the top coconut of his tower. */
+  near: 11,
+  /** Where a throw hits it, above the sand. */
+  height: 7,
+  /** It holds up what it took this long before it digs in, and lies on its back this long when it is hit. */
+  pinch: 0.55,
+  flip: 0.9,
+  /** What was thrown at it comes down again this far from it at most, on his side. */
+  back: [12, 40],
 } as const;
 
 /** The sunrise tide. */

@@ -50,11 +50,11 @@ describe('the tips', () => {
     expect(sim.load).toBe(3);
   });
 
-  it('shows the thieves being seen off, and Caramelo saving one', () => {
-    const thieves = show(tip('thieves')).events;
-    expect(thieves.some((e) => e.type === 'hit' && e.thief === 'gull')).toBe(true);
-    expect(has(thieves, 'crabHide') || thieves.some((e) => e.type === 'crabDrop')).toBe(true);
-    expect(has(thieves, 'gullAway') || has(thieves, 'crabAway')).toBe(false);
+  it('shows the gull made to let go and the crab knocked over, and Caramelo saving one', () => {
+    const critters = show(tip('critters')).events;
+    expect(critters.some((e) => e.type === 'hit' && e.foe === 'gull')).toBe(true);
+    expect(critters.some((e) => e.type === 'hit' && e.foe === 'crab')).toBe(true);
+    expect(has(critters, 'gullAway') || has(critters, 'pinch')).toBe(false);
     const dog = show(tip('caramelo')).events;
     expect(has(dog, 'dogCatch') && has(dog, 'dogDeliver')).toBe(true);
   });

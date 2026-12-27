@@ -7,7 +7,7 @@ import type { CocoKind, SimStart } from './sim';
  * what a tip shows is what the rules do. No Phaser here.
  */
 export interface Tip {
-  id: 'catch' | 'crate' | 'armful' | 'throw' | 'dive' | 'special' | 'thieves' | 'caramelo';
+  id: 'catch' | 'crate' | 'armful' | 'throw' | 'dive' | 'special' | 'critters' | 'caramelo';
   /** How long one showing lasts, in seconds, before it begins again. */
   seconds: number;
   start: SimStart;
@@ -56,7 +56,7 @@ export const TIPS: readonly Tip[] = [
     bot: { rests: true, unloadAt: 9, throws: false, dives: false },
   },
   {
-    id: 'thieves',
+    id: 'critters',
     seconds: 14,
     start: { heroX: 84, stack: greens(2), crate: greens(8), script: { plan: { ...PLAIN, fall: 3.2, gull: 1.5, crab: 9, challenges: ['gull', 'crab'] }, drops: [{ at: 0.4, palm: 'right', x: 150 }] } },
     bot: { rests: true, unloadAt: 9, dives: false },

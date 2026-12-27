@@ -227,6 +227,8 @@ export class GameScene extends Phaser.Scene {
         this.hint('full');
         break;
       case 'crack':
+      case 'pinch':
+        // A life lost, to the sand or to the crab, is lost in what is kept too.
         this.cameras.main.shake(140, 0.006);
         if (this.counts && this.run) {
           this.run = runAfterLoss(this.run, e.lives);
@@ -259,8 +261,6 @@ export class GameScene extends Phaser.Scene {
         return sfx('drop');
       case 'catch':
         return sfx(e.kind === 'gold' ? 'gold' : 'catch', e.load);
-      case 'pickup':
-        return sfx('catch', this.sim.load);
       case 'ice':
         return sfx(e.life ? 'extraLife' : 'ice');
       case 'bonk':
@@ -276,7 +276,7 @@ export class GameScene extends Phaser.Scene {
       case 'nothing':
         return sfx('nothing');
       case 'hit':
-        return sfx('hit', e.combo);
+        return sfx(e.foe === 'crab' ? 'crabHit' : 'hit', e.combo);
       case 'miss':
         return sfx('miss');
       case 'dive':
@@ -299,14 +299,10 @@ export class GameScene extends Phaser.Scene {
         return sfx('gullAway');
       case 'crab':
         return sfx('crab');
-      case 'crabTake':
-        return sfx('crabTake');
-      case 'crabDrop':
-        return sfx('crabDrop');
+      case 'pinch':
+        return sfx('pinch');
       case 'crabHide':
         return sfx('crabHide');
-      case 'crabAway':
-        return sfx('crabAway');
       case 'boy':
         return sfx('boy');
       case 'boyCatch':

@@ -127,7 +127,11 @@ def build_hour(hour):
     a = np.array(sand).astype(np.float32)
     k = (level * dark)[..., None]
     a[..., :3] = a[..., :3] * (1 - k) + shade * k
-    sand = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA').crop((0, top, V, V))
+    # What stands on the sand is taller than the sand behind the lane is deep, and shows against the water:
+    # the picture begins at its highest pixel, not where the sand does.
+    sand = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+    sand_at = min(top, sand.getbbox()[1])
+    sand = sand.crop((0, sand_at, V, V))
     sand.save(os.path.join(SCENERY, f'{hour}-sand.png'))
     palms = palms.crop((0, 0, V, GROUND + 2))
     palms.save(os.path.join(SCENERY, f'{hour}-palms.png'))
@@ -135,7 +139,7 @@ def build_hour(hour):
     tint = p['tint'][0] if p['tint'] else (1.0, 1.0, 1.0)
     hexc = lambda v: '#%02x%02x%02x' % tuple(int(round(float(c))) for c in v[:3])   # noqa: E731
     info = {
-        'shore': shore, 'sandTop': top,
+        'shore': shore, 'sandTop': top, 'sandAt': sand_at,
         'sea': {'colours': {k2: hexc(v) for k2, v in sea.col.items()}, 'glint': round(p['glint'][1] / 255.0, 3), 'glints': 70 if mood in beach.HIGH else 150,
                 **({} if mood in beach.HIGH else {'sun': beach.SUN[mood][0]})},
         'tint': hexc([c * 255 for c in tint]),
@@ -226,7 +230,7 @@ if __name__ == '__main__':
             im.alpha_composite(Image.open(os.path.join(SCENERY, f'{hour}-sky.png')).convert('RGBA'))
             im.alpha_composite(Image.open(os.path.join(SCENERY, f'{hour}-clouds.png')).convert('RGBA').crop((30, 0, 270, HZ)))
             beach.Sea(mood).draw(im, 0, 3.0)
-            im.alpha_composite(Image.open(os.path.join(SCENERY, f'{hour}-sand.png')).convert('RGBA'), (0, scene['hours'][hour]['sandTop']))
+            im.alpha_composite(Image.open(os.path.join(SCENERY, f'{hour}-sand.png')).convert('RGBA'), (0, scene['hours'][hour]['sandAt']))
             im.alpha_composite(Image.open(os.path.join(SCENERY, f'{hour}-palms.png')).convert('RGBA'))
             for side in PALMS:
                 c = scene['crowns'][side]

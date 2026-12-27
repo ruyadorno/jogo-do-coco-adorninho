@@ -8,12 +8,15 @@ import { INK } from './ui';
 
 /**
  * The game as it is seen: the beach of the hour, Adorninho, every coconut and where it will come
- * down, the crate filling up, whoever came to take coconuts, and the small things that say what
+ * down, the crate filling up, whoever came to make trouble, and the small things that say what
  * just happened. It reads the rules (src/game/sim.ts) and changes nothing in them, so the tips
  * can show a small game of their own with it.
  */
 const FLOOR = FIELD.ground - FIELD.radius;
 const PEOPLE_FEET = HERO_FEET;
+
+/** The empty rows over the crab in its picture: turned on its back, it is drawn that much lower to lie on the sand. */
+const CRAB_HEAD = 10;
 
 /** Seu Zé and the crate, in the seconds after it is full: he comes, swaps it, and goes. */
 export const SWAP = { comes: 0.5, there: 1.8, swapped: 2.3, gone: 4.4, stop: 146, away: -110 } as const;
@@ -47,6 +50,8 @@ export class PlayView {
   private readonly target: Phaser.GameObjects.Image;
   private readonly gull: Phaser.GameObjects.Image;
   private readonly crab: Phaser.GameObjects.Image;
+  /** What the crab took from his arms, when it is not a green one: it is drawn over the green one of the crab's own picture. */
+  private readonly loot: Phaser.GameObjects.Image;
   private readonly boy: Phaser.GameObjects.Sprite;
   private readonly basket: Phaser.GameObjects.Image;
   private readonly dog: Phaser.GameObjects.Image;
@@ -78,6 +83,7 @@ export class PlayView {
     this.target = scene.add.image(0, 0, 'things', 'target').setDepth(17).setVisible(false);
     this.gull = thing('gull-0', 14.5, 0.5, 0.5);
     this.crab = thing('crab-0', 8.5);
+    this.loot = thing('coco-gold-0', 8.6, 0.5, 0.5);
     this.dog = thing('dog-sit-0', 11);
     this.basket = thing('basket-0', 11.2);
     this.trolley = thing('trolley-0', 13.4, 0, 1);
@@ -183,7 +189,7 @@ export class PlayView {
       case 'hit':
         this.sparkle(e.x, e.y, 5);
         this.burst(['bonk'], e.x, e.y, 0.16);
-        this.popup(e.x, e.y - 8, `+${e.points}`, e.thief ? INK.pink : INK.yellow);
+        this.popup(e.x, e.y - 8, `+${e.points}`, e.foe ? INK.pink : INK.yellow);
         break;
       case 'unload':
         this.hero.tipped(sim.load);
@@ -192,8 +198,14 @@ export class PlayView {
       case 'dogDeliver':
         this.popup(FIELD.crateX + 10, crateTop, `+${e.points}`, 0xffc070);
         break;
-      case 'crabDrop':
-        if (e.scared) this.popup(e.x, FIELD.ground - 20, `+${e.points}`, INK.pink);
+      case 'pinch':
+        this.burst(['bonk'], (e.x + sim.hero.x) / 2, FIELD.ground - 10, 0.2);
+        this.burst(['stars-0', 'stars-1', 'stars-2'], sim.hero.x, sim.topY - 6, 0.6);
+        this.add(this.scene.add.image(sim.hero.x, sim.topY - 12, 'things', 'heart-off').setDepth(18), 0.9, { vy: -22 });
+        this.hero.flinch();
+        break;
+      case 'crabHide':
+        this.burst(['splash-0', 'splash-1', 'splash-2'], sim.crab?.x ?? 0, FIELD.ground + 4, 0.35, {}, 1);
         break;
       case 'poof':
         this.sparkle(e.x, e.y);
@@ -222,7 +234,7 @@ export class PlayView {
     this.hero.draw(sim.hero, dt, light);
     this.drawCocos(sim, light);
     this.drawCrate(sim);
-    this.drawThieves(sim);
+    this.drawVisitors(sim);
     this.drawDog(sim);
     this.drawWater(sim);
     this.drawWind(sim, dt);
@@ -278,16 +290,15 @@ export class PlayView {
       const spin = c.state === 'thrown' ? 22 : c.state === 'fall' ? 9 : 0;
       const turn = (Math.floor(c.t * spin) + c.id * 3) % 8;
       let x = c.x;
-      let y = c.y;
+      const y = c.y;
       // One about to let go trembles in the bunch.
       if (c.state === 'hang') x += Math.sin(t * 38 + c.id) * 0.7;
-      if (c.state === 'loose') y = FLOOR + 1;
-      // A green one in a thief's hold is part of the thief's own picture.
-      const held = (c.state === 'gull' || c.state === 'crab') && c.kind === 'green';
+      // A green one in the gull's feet is part of the gull's own picture.
+      const held = c.state === 'gull' && c.kind === 'green';
       image
         .setFrame(`coco-${c.kind}-${turn}`)
         .setPosition(Math.round(x), Math.round(y))
-        .setDepth(c.state === 'hang' ? 15.5 : c.state === 'crab' ? 8.6 : 14)
+        .setDepth(c.state === 'hang' ? 15.5 : 14)
         .setVisible(!held);
       // Where it will come down: a shadow that grows and darkens as it nears the sand.
       const shown = c.state === 'fall';
@@ -344,7 +355,7 @@ export class PlayView {
     this.spare.box.setVisible(true).setPosition(lerp(ride.x, home.x, k), lerp(ride.y, home.y, k) - hop * 10).setRotation(-0.1 * (1 - k)).setDepth(k < 1 ? 13.3 : 9);
   }
 
-  private drawThieves(sim: Sim): void {
+  private drawVisitors(sim: Sim): void {
     const t = this.t;
     const g = sim.gull;
     this.gull.setVisible(g !== undefined);
@@ -354,11 +365,23 @@ export class PlayView {
     }
     const k = sim.crab;
     this.crab.setVisible(k !== undefined);
+    this.loot.setVisible(false);
     if (k) {
       const beat = Math.floor(t * 8) % 2;
       const dug = k.state === 'mound' || k.state === 'hide';
-      const carries = k.state === 'carry' && k.coco?.kind === 'green';
-      this.crab.setFrame(dug ? `mound-${Math.floor(t * 5) % 2}` : `crab-${carries ? 'carry-' : ''}${beat}`).setPosition(Math.round(k.x), FIELD.ground + 4 - (k.state === 'lift' ? beat * 2 : 0));
+      const x = Math.round(k.x);
+      let y = FIELD.ground + 4;
+      // Hit, it goes over on its back with a hop, and lies there kicking.
+      const hit = k.state === 'hit';
+      if (hit) y -= Math.round(Math.sin(Math.min(1, k.t / 0.35) * Math.PI) * 12);
+      // With what it pinched from him it stands there a moment, claws up, and shows it.
+      const holds = k.state === 'pinch' && k.took !== undefined;
+      if (k.state === 'pinch') y -= beat * 2;
+      this.crab
+        .setFrame(dug ? `mound-${Math.floor(t * 5) % 2}` : `crab-${holds ? 'carry-' : ''}${hit ? Math.floor(t * 16) % 2 : beat}`)
+        .setFlipY(hit)
+        .setPosition(x, hit ? y + CRAB_HEAD : y);
+      if (holds && k.took !== 'green') this.loot.setVisible(true).setFrame(`coco-${k.took}-2`).setPosition(x, y - 16 - beat);
     }
     const b = sim.boy;
     this.boy.setVisible(b !== undefined);
@@ -442,6 +465,6 @@ export class PlayView {
     this.cocos.clear();
     for (const f of this.fx) f.obj.destroy();
     this.fx = [];
-    for (const o of [this.crate.box, this.spare.box, this.target, this.gull, this.crab, this.boy, this.basket, this.dog, this.ze, this.trolley, this.water, this.gust, this.dusk]) o.destroy();
+    for (const o of [this.crate.box, this.spare.box, this.target, this.gull, this.crab, this.loot, this.boy, this.basket, this.dog, this.ze, this.trolley, this.water, this.gust, this.dusk]) o.destroy();
   }
 }

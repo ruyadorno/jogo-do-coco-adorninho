@@ -1,4 +1,4 @@
-import { FIELD, HERO, TUNING } from '../tuning';
+import { CRAB, FIELD, HERO, TUNING } from '../tuning';
 import { type Coco, type Input, type Sim, weightOf } from './sim';
 
 /** How a bot plays: what it does with Action, and how tall a tower it takes to the crate. */
@@ -12,6 +12,14 @@ export interface BotStyle {
   /** It throws at whatever Action would throw at that was not hit yet, and not only at what it cannot reach. */
   eager?: boolean;
 }
+
+/** How near he lets the crab come before he throws at it, and how near when he has nothing to throw. */
+const NEAR = 64;
+const SAFE = CRAB.near + 14;
+/** With empty hands he dives at it from this far. */
+const DIVE = 44;
+/** He minds a heap of sand in its last moments, in seconds. */
+const HEAP = 0.5;
 
 /**
  * A player made of rules, for the tips and the tests: it walks under what comes down next,
@@ -44,16 +52,20 @@ export class Bot {
       if (t < soonest) [next, soonest] = [c, t];
     }
 
-    // A thief with a coconut, or anything at all for a bot that likes to throw.
+    // The crab once it is near enough to mind, what a gull took, or anything at all for a bot that likes to throw.
+    const crab = sim.crab?.state === 'walk' ? sim.crab : undefined;
+    // A heap of sand about to open is a place not to be standing on.
+    const heap = sim.crab?.state === 'mound' && sim.crab.t > CRAB.mound - HEAP ? sim.crab : undefined;
     const target = load > 0 && this.style.throws !== false && sim.action === 'throw' ? sim.target() : undefined;
-    if (target && (target.state === 'gull' || target.state === 'crab' || (this.style.eager && !target.popped))) {
+    const minds = target?.what === 'crab' && (this.style.eager || Math.abs(target.x - h.x) <= NEAR);
+    if (target && (minds || target.what === 'gull' || (this.style.eager && target.what === 'coco' && !target.coco?.popped))) {
       input.action = true;
       return input;
     }
 
     if (lost) {
       const t = sim.timeToGround(lost);
-      if (load > 0 && this.style.throws !== false && sim.action === 'throw' && sim.target() === lost) {
+      if (load > 0 && this.style.throws !== false && sim.action === 'throw' && sim.target()?.coco === lost) {
         input.action = true;
         return input;
       }
@@ -71,9 +83,21 @@ export class Bot {
     const toCrate = (FIELD.right - h.x) / speed;
     if (load > 0 && (load >= TUNING.carry || h.unloading || (load >= unloadAt && soonest > toCrate + 0.5) || (!next && sim.cocos.length === 0 && !this.style.rests))) goal = FIELD.right + 4;
     if (goal === undefined && lost && load === 0 && this.style.dives !== false) goal = lost.landX - 14 * (lost.landX > h.x ? 1 : -1);
-    // A crab out of its hole with nothing about to land: he walks at it.
-    const crab = sim.crab;
-    if (goal === undefined && crab && crab.state !== 'mound' && crab.state !== 'hide') goal = crab.x;
+    // With nothing to throw at the crab he dives at it when it is near, and keeps out of its way when he cannot.
+    const claws = crab ?? heap;
+    if (claws && h.hurtT <= 0) {
+      const side = h.x < claws.x ? -1 : 1;
+      const gap = Math.abs(claws.x - h.x);
+      if (crab && load === 0 && this.style.dives !== false && gap <= DIVE) {
+        // Facing it first: a dive goes the way he looks.
+        if (h.facing === -side) input.action = true;
+        else if (side < 0) input.right = true;
+        else input.left = true;
+        return input;
+      }
+      const through = goal !== undefined && (goal - claws.x) * side < SAFE;
+      if (gap < SAFE || (through && gap < SAFE + 8)) goal = gap < SAFE ? h.x + side * 20 : undefined;
+    }
     if (goal === undefined) return input;
     if (goal > h.x + 2) input.right = true;
     else if (goal < h.x - 2) input.left = true;

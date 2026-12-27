@@ -88,7 +88,7 @@ class Shot:
         im.alpha_composite(layer('sky'))
         im.alpha_composite(layer('clouds').crop((clouds, 0, clouds + V, 104)))
         beach.Sea(BS.HOURS[hour]).draw(im, 0, t)
-        im.alpha_composite(layer('sand'), (0, info['sandTop']))
+        im.alpha_composite(layer('sand'), (0, info['sandAt']))
         im.alpha_composite(layer('palms'))
         for side in ('left', 'right'):
             c = SCENE['crowns'][side]
@@ -508,9 +508,12 @@ def gull(f):
 
 
 def crab(f):
+    """On its back, legs in the air, with the coconut that did it going up again."""
     d = ImageDraw.Draw(f)
     band(d, 25, 31, SAND)
-    put(f, thing('crab-carry-0'), 3, 3)
+    put(f, thing('crab-0').transpose(Image.FLIP_TOP_BOTTOM), 3, 12)
+    put(f, thing('bonk'), 12, 3)
+    put(f, nut(f=3), 19, -2)
 
 
 def caramelo(f):
