@@ -30,9 +30,9 @@ export const FIELD = {
   /** Where a coconut hangs before it falls, for each palm: the middle of the bunch, and how far apart they hang. */
   palms: { left: { x: 41, y: 56 }, right: { x: 198, y: 56 } },
   bunch: 9,
-  /** The crate's left edge and its top, as it is drawn. */
+  /** The crate's left edge and its top, as it is drawn: it stands three pixels into the sand. */
   crateX: 180,
-  crateY: 186,
+  crateY: 183,
   /** A coconut touches the sand when its middle is this far above it. */
   radius: 5,
 } as const;

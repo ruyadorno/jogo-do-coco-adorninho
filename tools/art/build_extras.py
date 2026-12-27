@@ -123,7 +123,7 @@ class Shot:
         self.person('adorninho', tag, x, index, flip)
 
     def crate(self, n, kinds=None):
-        x, y = 180, 186
+        x, y = 180, GROUND + 3 - SCENE['crate']['h']
         self.im.alpha_composite(lit(thing('crate-back'), self.hour), (x, y))
         for i, (sx, sy) in enumerate(SCENE['crate']['slots'][:n]):
             self.put(thing('coco-%s-%d' % ((kinds or {}).get(i, 'green'), (i * 3) % 8)), x + sx, y + sy)

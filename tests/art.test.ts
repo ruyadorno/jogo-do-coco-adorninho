@@ -4,7 +4,7 @@ import { LANGS } from '../src/game/lang';
 import { TIMES } from '../src/game/levels';
 import { STICKERS, STICKER_COLUMNS, STICKER_SIDE } from '../src/game/stickers';
 import { STR } from '../src/strings';
-import { TUNING } from '../src/tuning';
+import { FIELD, TUNING } from '../src/tuning';
 import SCENE from '../src/views/scene.json';
 import STACK from '../src/views/stack.json';
 
@@ -99,6 +99,10 @@ describe('the pictures of things', () => {
       expect(x).toBeLessThan(SCENE.crate.w);
       expect(y).toBeLessThan(SCENE.crate.h);
     }
+  });
+
+  it('stands the crate three pixels into the sand, however tall it is painted', () => {
+    expect(FIELD.crateY + SCENE.crate.h).toBe(FIELD.ground + 3);
   });
 });
 

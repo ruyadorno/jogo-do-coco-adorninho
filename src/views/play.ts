@@ -345,7 +345,7 @@ export class PlayView {
     // He pushes it ahead of him on the way in, and pulls it behind him on the way out.
     const tx = Math.round(zx) + 8;
     this.trolley.setVisible(true).setPosition(tx, FIELD.ground + 7).setFlipX(true).setFrame(`trolley-${moving ? Math.floor(t * 9) % 2 : 0}`);
-    const ride = { x: tx + 4, y: FIELD.ground - 21 };
+    const ride = { x: tx + 4, y: FIELD.ground - CRATE.h };
     const k = Math.max(0, Math.min(1, (p - SWAP.there) / (SWAP.swapped - SWAP.there)));
     const hop = Math.sin(k * Math.PI);
     // The full one hops onto the trolley as the empty one hops down to its place.

@@ -9,7 +9,7 @@ import random
 
 from PIL import Image
 
-from paint import C, Painter, mix, outline, pixels, pop, text
+from paint import C, Painter, mix, outline, pixels, pop, text, text_width
 
 INK = (26, 16, 36)
 
@@ -105,7 +105,7 @@ def target():
 
 
 # ------------------------------------------------------------------ the crate
-CRATE_W, CRATE_H = 56, 21
+CRATE_W, CRATE_H = 56, 24
 ROWS = (6, 5, 4, 3, 2, 1)
 FULL = sum(ROWS)        # 21 coconuts: three armfuls of seven
 
@@ -130,10 +130,11 @@ def crate_back():
 
 
 def crate_front(word='COCO'):
-    """The near side: two slats, low enough to show what is inside, with its name stencilled on."""
+    """The near side: two slats, low enough to show what is inside, with what it holds stencilled on: ÁGUA DE in small
+    letters on the upper slat, and COCO under it with the flag."""
     P = Painter(CRATE_W, CRATE_H)
-    P.rect(2, 5, CRATE_W - 2, 19, C('#3a2412'))          # the dark between the slats
-    for y0, y1 in ((4.6, 13.6), (14.6, 19.4)):
+    P.rect(2, 5, CRATE_W - 2, CRATE_H - 2, C('#3a2412'))          # the dark between the slats
+    for y0, y1 in ((4.6, 13.6), (14.6, CRATE_H - 1.6)):
         P.grr((1, y0, CRATE_W - 1, y1), 0.7, [(0, C('#f4d898')), (0.2, C('#dcb470')), (0.85, C('#b88a4c')), (1, C('#8f6234'))])
         r = random.Random(int(y0 * 10))
         for _ in range(5):          # the grain
@@ -141,12 +142,18 @@ def crate_front(word='COCO'):
             yy = y0 + r.uniform(1.2, y1 - y0 - 1.6)
             P.rect(x, yy, x + r.uniform(4, 9), yy + 0.5, C('#8f6234', 130))
     for x in (1, CRATE_W - 5):      # the corner posts, and their nails
-        P.grr((x, 3.6, x + 4, 20), 0.6, [(0, C('#fbe4a8')), (0.3, C('#c89858')), (1, C('#7a5028'))], horizontal=True)
-        for y in (8.8, 17):
+        P.grr((x, 3.6, x + 4, CRATE_H - 1), 0.6, [(0, C('#fbe4a8')), (0.3, C('#c89858')), (1, C('#7a5028'))], horizontal=True)
+        for y in (8.8, CRATE_H - 4):
             P.ell((x + 1.3, y - 0.7, x + 2.7, y + 0.7), C('#4a3020'))
     im = pop(pixels(P, colors=14))
-    text(im, 22, 6, word, (112, 48, 30, 255), 'arcade', center=True)
-    im.alpha_composite(flag(), (40, 6))
+    ink = (112, 48, 30, 255)
+    left = 22 - text_width(word, 'arcade') // 2
+    text(im, left, 8, 'AGUA DE', ink, 'tiny')
+    # The acute of ÁGUA, by hand: the small font's own stands a row too high for the slat.
+    for x, y in ((left + 3, 5), (left + 2, 6)):
+        im.putpixel((x, y), ink)
+    text(im, left, 15, word, ink, 'arcade')
+    im.alpha_composite(flag(), (40, 15))
     return im
 
 
