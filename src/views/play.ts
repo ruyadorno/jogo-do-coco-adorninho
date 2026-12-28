@@ -47,6 +47,8 @@ export class PlayView {
   private readonly cocos = new Map<number, { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse }>();
   private readonly crate: CrateBox;
   private readonly spare: CrateBox;
+  /** The crate's shadow on the sand, thrown the way the palms' are at this hour. */
+  private readonly shade: Phaser.GameObjects.Image;
   private readonly target: Phaser.GameObjects.Image;
   private readonly gull: Phaser.GameObjects.Image;
   private readonly crab: Phaser.GameObjects.Image;
@@ -80,6 +82,8 @@ export class PlayView {
     this.crate = this.makeCrate();
     this.spare = this.makeCrate();
     this.spare.box.setVisible(false);
+    // Over the sand and under the tide. It is painted in the hour's own shade: no tint.
+    this.shade = scene.add.image(0, 0, 'things', `crate-shadow-${hour}-0`).setOrigin(0, 0).setDepth(4.5);
     this.target = scene.add.image(0, 0, 'things', 'target').setDepth(17).setVisible(false);
     this.gull = thing('gull-0', 14.5, 0.5, 0.5);
     this.crab = thing('crab-0', 8.5);
@@ -327,6 +331,13 @@ export class PlayView {
     }
   }
 
+  /** The shadow of a crate standing in its place with this many coconuts in it: it grows a row of the heap at a time. */
+  private shadeOf(coconuts: number, alpha = 1): void {
+    const at = this.beach.art.crateShadow;
+    const rows = CRATE.rows.filter((whole) => coconuts >= whole).length;
+    this.shade.setFrame(`crate-shadow-${this.beach.hour}-${rows}`).setPosition(FIELD.crateX + at.x, FIELD.crateY + at.y).setAlpha(alpha);
+  }
+
   private drawCrate(sim: Sim): void {
     const t = this.t;
     const p = sim.phase === 'clear' ? sim.phaseT : -1;
@@ -334,7 +345,9 @@ export class PlayView {
     const ze = this.ze;
     if (p < SWAP.comes || p >= SWAP.gone) {
       // An ordinary moment: the crate where it stands, with what is in it.
-      this.fill(this.crate, p >= SWAP.gone ? [] : sim.crate);
+      const held = p >= SWAP.gone ? [] : sim.crate;
+      this.fill(this.crate, held);
+      this.shadeOf(held.length);
       this.crate.box.setPosition(home.x, home.y).setRotation(0).setDepth(9);
       this.spare.box.setVisible(false);
       ze.setVisible(false);
@@ -355,6 +368,8 @@ export class PlayView {
     const ride = { x: tx + 4, y: FIELD.ground - CRATE.h };
     const k = Math.max(0, Math.min(1, (p - SWAP.there) / (SWAP.swapped - SWAP.there)));
     const hop = Math.sin(k * Math.PI);
+    // The full one's shadow goes as it leaves the sand, and the empty one's comes as it lands.
+    this.shadeOf(k < 0.5 ? sim.crate.length : 0, 1 - hop);
     // The full one hops onto the trolley as the empty one hops down to its place.
     this.fill(this.crate, sim.crate);
     this.crate.box.setPosition(lerp(home.x, ride.x, k), lerp(home.y, ride.y, k) - hop * 26).setRotation(-0.1 * k).setDepth(k > 0 ? 13.5 : 9);
@@ -472,6 +487,6 @@ export class PlayView {
     this.cocos.clear();
     for (const f of this.fx) f.obj.destroy();
     this.fx = [];
-    for (const o of [this.crate.box, this.spare.box, this.target, this.gull, this.crab, this.loot, this.boy, this.basket, this.dog, this.ze, this.trolley, this.water, this.gust, this.dusk]) o.destroy();
+    for (const o of [this.crate.box, this.spare.box, this.shade, this.target, this.gull, this.crab, this.loot, this.boy, this.basket, this.dog, this.ze, this.trolley, this.water, this.gust, this.dusk]) o.destroy();
   }
 }

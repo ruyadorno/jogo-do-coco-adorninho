@@ -101,6 +101,19 @@ describe('the pictures of things', () => {
     }
   });
 
+  it('has a shadow for the crate at each hour, for each row of coconuts heaped in it', () => {
+    expect(SCENE.crate.rows.at(-1)).toBe(SCENE.crate.slots.length);
+    for (const hour of TIMES) {
+      for (let rows = 0; rows <= SCENE.crate.rows.length; rows++) expect(THINGS[`crate-shadow-${hour}-${rows}`], `${hour} ${rows}`).toBeDefined();
+      // It lies on the sand in front of the crate, and never behind it: the palms' shadows all come to the front.
+      const { x, y } = SCENE.hours[hour].crateShadow;
+      expect(Math.abs(x), hour).toBeLessThan(SCENE.crate.w / 2);
+      expect(y, hour).toBeGreaterThan(SCENE.crate.h / 2);
+    }
+    // It leans with the sun, as the palms' do: to the left in the afternoon, when the sun is on the right.
+    expect(SCENE.hours.afternoon.crateShadow.x).toBeLessThan(SCENE.hours.morning.crateShadow.x);
+  });
+
   it('stands the crate three pixels into the sand, however tall it is painted', () => {
     expect(FIELD.crateY + SCENE.crate.h).toBe(FIELD.ground + 3);
   });

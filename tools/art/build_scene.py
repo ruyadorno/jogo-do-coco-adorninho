@@ -1,5 +1,5 @@
 """Builds everything the coconut game shows besides Adorninho and the people: the beach in its six
-hours, the two palms and their shadows, and the sheet of things.
+hours, the two palms and their shadows, the crate's shadow, and the sheet of things.
 
     python3 tools/art/build_scene.py            # everything
     python3 tools/art/build_scene.py --preview  # also writes tools/art/.cache/scene-preview.png
@@ -51,6 +51,10 @@ DECOR = {
     'morning': (('boards', 2, 118), ('towel', 4, 66)),
 }
 COAST_AT = 117
+# The crate's corner in the view (FIELD.crateX and crateY in src/tuning.ts), how far back it goes and how tall it stands.
+CRATE_AT = (180, GROUND + 3 - T.CRATE_H)
+CRATE_DEEP = 3
+CRATE_TALL = 17
 
 
 def lit(im, mood):
@@ -82,6 +86,54 @@ def shadow_of(whole, origin, foot_x, kx, ky):
             ok = (xi >= 0) & (xi < V) & (yi >= 0) & (yi < V)
             mask[yi[ok], xi[ok]] = 1.0
     return mask
+
+
+def crate_shadow(n, kx, ky):
+    """The shadow of the crate with n coconuts in it, as a mask of the view, thrown by the same light as the palms':
+    the crate is a box, and the heap in it stands in the middle of the box."""
+    x0, y0 = CRATE_AT
+    foot = y0 + T.CRATE_H - 1
+    empty, top = T.crate(0)
+    heaped, _ = T.crate(n)
+    ys, xs = np.nonzero((np.array(heaped)[..., 3] > 100) & ~(np.array(empty)[..., 3] > 100))
+    gs = np.full(len(ys), CRATE_DEEP / 2.0)
+    hs = foot - gs - (y0 + ys - top)
+    xs = (x0 + xs).astype(np.float32)
+    bx, bg, bh = np.meshgrid(np.arange(x0, x0 + T.CRATE_W), np.arange(0, CRATE_DEEP + 0.5, 0.5), np.arange(0, CRATE_TALL + 0.5, 0.5))
+    xs, gs, hs = (np.concatenate((a, b.ravel())) for a, b in ((xs, bx), (gs, bg), (hs, bh)))
+    X = xs + hs * kx
+    Y = foot - gs + hs * ky
+    mask = np.zeros((V, V), dtype=np.float32)
+    for dx in (0, 0.5):
+        xi, yi = np.round(X + dx).astype(int), np.round(Y).astype(int)
+        ok = (xi >= 0) & (xi < V) & (yi >= 0) & (yi < V)
+        mask[yi[ok], xi[ok]] = 1.0
+    return mask
+
+
+def steps(mask):
+    """A shadow's edge in two steps, as pixel art has them."""
+    soft = np.array(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255.0
+    return np.where(soft > 0.62, 1.0, np.where(soft > 0.3, 0.5, 0.0))
+
+
+def crate_shadows(palms, kx, ky, dark, shade):
+    """The crate's shadow for each row of coconuts heaped in it, none to all six: pictures of one size to lay on the
+    sand under the crate, and where their corner goes from the crate's. Where a palm's shadow is on the sand already
+    the picture adds only what is missing, so that the two are one shade and not one over the other."""
+    under = steps(palms)
+    out = []
+    for rows in range(len(T.ROWS) + 1):
+        crate = crate_shadow(sum(T.ROWS[:rows]), kx, ky)
+        more = 1 - (1 - steps(np.maximum(palms, crate)) * dark) / (1 - under * dark)
+        more[np.array(Image.fromarray((crate * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) == 0] = 0
+        im = np.zeros((V, V, 4), dtype=np.uint8)
+        im[..., :3] = np.round(shade)
+        im[..., 3] = np.round(more.clip(0, 1) * 255)
+        out.append(Image.fromarray(im, 'RGBA'))
+    boxes = [im.getbbox() for im in out]
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return [im.crop(box) for im in out], (box[0] - CRATE_AT[0], box[1] - CRATE_AT[1])
 
 
 def build_hour(hour):
@@ -121,9 +173,9 @@ def build_hour(hour):
         box = crown.getbbox()
         crowns[side] = (lit(crown.crop(box), mood), (pivot[0] - origin[0] - box[0], pivot[1] - origin[1] - box[1]), pivot)
     mask[:top + 2, :] = 0
-    soft = np.array(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255.0
-    level = np.where(soft > 0.62, 1.0, np.where(soft > 0.3, 0.5, 0.0))       # two steps, as pixel art has them
+    level = steps(mask)
     shade = np.array(C(p['shade'][0])[:3], dtype=np.float32)
+    crate, crate_at = crate_shadows(mask, kx, ky, dark, shade)
     a = np.array(sand).astype(np.float32)
     k = (level * dark)[..., None]
     a[..., :3] = a[..., :3] * (1 - k) + shade * k
@@ -144,9 +196,10 @@ def build_hour(hour):
                 **({} if mood in beach.HIGH else {'sun': beach.SUN[mood][0]})},
         'tint': hexc([c * 255 for c in tint]),
         'shadow': {'kx': kx, 'ky': ky, 'alpha': round(dark + 0.06, 2), 'colour': hexc(shade)},
+        'crateShadow': {'x': crate_at[0], 'y': crate_at[1]},
         'ink': hexc(C(p['sky'][0][1])),
     }
-    return info, crowns
+    return info, crowns, crate
 
 
 def pack(items, width=512):
@@ -206,16 +259,19 @@ def things():
 if __name__ == '__main__':
     os.makedirs(SCENERY, exist_ok=True)
     os.makedirs(SPRITES, exist_ok=True)
-    scene = {'hours': {}, 'crate': {'w': T.CRATE_W, 'h': T.CRATE_H, 'slots': [[round(x, 1), round(y, 1)] for x, y in T.crate_slots()]}, 'crowns': {}}
+    scene = {'hours': {}, 'crate': {'w': T.CRATE_W, 'h': T.CRATE_H, 'slots': [[round(x, 1), round(y, 1)] for x, y in T.crate_slots()],
+                                    'rows': [sum(T.ROWS[:k + 1]) for k in range(len(T.ROWS))]}, 'crowns': {}}
     items = things()
+    shades = []
     for hour in HOURS:
-        info, crowns = build_hour(hour)
+        info, crowns, shadows = build_hour(hour)
         scene['hours'][hour] = info
+        shades += [(f'crate-shadow-{hour}-{rows}', im) for rows, im in enumerate(shadows)]
         for side, (im, origin, pivot) in crowns.items():
             items.append((f'crown-{hour}-{side}', im))
             scene['crowns'][side] = {'x': pivot[0], 'y': pivot[1], 'ox': origin[0], 'oy': origin[1], 'w': im.width, 'h': im.height}
         print(hour)
-    sheet, frames = pack(items)
+    sheet, frames = pack(items + shades)
     sheet.save(os.path.join(SPRITES, 'things.png'))
     with open(os.path.join(SPRITES, 'things.json'), 'w') as f:
         json.dump({'frames': frames, 'meta': {'app': 'tools/art/build_scene.py', 'image': 'things.png', 'format': 'RGBA8888', 'size': {'w': sheet.width, 'h': sheet.height}, 'scale': '1'}}, f)
@@ -236,7 +292,10 @@ if __name__ == '__main__':
                 c = scene['crowns'][side]
                 fr = frames[f'crown-{hour}-{side}']['frame']
                 im.alpha_composite(sheet.crop((fr['x'], fr['y'], fr['x'] + fr['w'], fr['y'] + fr['h'])), (c['x'] - c['ox'], c['y'] - c['oy']))
+            at = scene['hours'][hour]['crateShadow']
+            fr = frames[f'crate-shadow-{hour}-1']['frame']
+            im.alpha_composite(sheet.crop((fr['x'], fr['y'], fr['x'] + fr['w'], fr['y'] + fr['h'])), (CRATE_AT[0] + at['x'], CRATE_AT[1] + at['y']))
             cr, ctop = T.crate(9)
-            im.alpha_composite(lit(cr, mood), (180, GROUND + 3 - T.CRATE_H - ctop))
+            im.alpha_composite(lit(cr, mood), (CRATE_AT[0], CRATE_AT[1] - ctop))
             out.paste(im, (V * i, 0))
         out.resize((V * 6 * 2, V * 2), Image.NEAREST).save(os.path.join(HERE, '.cache', 'scene-preview.png'))

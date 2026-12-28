@@ -25,11 +25,14 @@ export interface HourArt {
   tint: string;
   /** Where a shadow falls for each pixel a thing stands above the sand, and how it looks. */
   shadow: { kx: number; ky: number; alpha: number; colour: string };
+  /** Where the corner of the crate's shadow goes, from the crate's own corner. */
+  crateShadow: { x: number; y: number };
   ink: string;
 }
 
 export const HOURS = SCENE.hours as Record<TimeOfDay, HourArt>;
-export const CRATE = SCENE.crate as { w: number; h: number; slots: Array<[number, number]> };
+/** `rows` is how many coconuts it holds when each row of the heap is whole, the lowest row first. */
+export const CRATE = SCENE.crate as { w: number; h: number; slots: Array<[number, number]>; rows: number[] };
 const CROWNS = SCENE.crowns as Record<'left' | 'right', { x: number; y: number; ox: number; oy: number; w: number; h: number }>;
 
 export const hex = (colour: string): number => Number.parseInt(colour.slice(1), 16);
