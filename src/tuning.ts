@@ -245,6 +245,8 @@ export const DOG = {
   spare: 0.06,
   /** And only once it is this close to the sand, in seconds. */
   within: 1.1,
+  /** Where the coconut he carries is: this far ahead of him and this high off the sand, which is his mouth. */
+  jaws: { x: 16, y: 11 },
 } as const;
 
 /** How far past its edge a button still hears a finger, in design pixels of the frame (src/input/reach.ts). */

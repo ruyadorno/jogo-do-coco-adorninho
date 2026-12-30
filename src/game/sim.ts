@@ -1199,7 +1199,7 @@ export class Sim {
     const c = d.coco;
     d.facing = 1;
     d.x = approach(d.x, FIELD.right + 6, DOG.trot * 1.7 * dt);
-    if (c) [c.x, c.y] = [d.x + 8, FIELD.ground - 11];
+    if (c) [c.x, c.y] = [d.x + DOG.jaws.x, FIELD.ground - DOG.jaws.y];
     if (d.x >= FIELD.right + 6) {
       if (c) {
         this.remove(c);

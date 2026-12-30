@@ -396,51 +396,92 @@ def basket(n=0):
 
 
 # ------------------------------------------------------------------ Caramelo, the dog of the escape game, on the right side this time
+DOG_SIZE = 0.86
+
+
 def caramelo(i=0, pose='trot'):
-    """The caramel street dog, facing left. 'trot' has four frames, 'sit' two (his tail wags)."""
+    """The caramel street dog, facing left. 'trot' has four frames, 'sit' two (his tail wags).
+
+    He is modelled like the people and lined like them: a dark tone of his own fur round him, and no ink.
+    What says dog: a long pale muzzle with a big nose at the end of it, an ear that folds over, a deep chest,
+    legs that are long enough to see between (the far pair in shade), white socks and a tail that curls up."""
     from sdf import Scene, finish
     S = Scene()
-    S.mat('fur', ['#7a3e10', '#a85e18', '#cf8630', '#e8aa50', '#fbd088'], gamma=0.95, outline='#3a1c06')
-    S.mat('light', ['#c89048', '#f0c888', '#fff0d0'], outline='#3a1c06')
-    S.mat('dark', ['#1a1010', '#3a2420'], outline='#0a0606')
-    S.mat('tongue', ['#e05a6a', '#ff8a9a'], outline='#5a1a24')
+    S.mat('fur', ['#8a4a14', '#b06a1e', '#d08a34', '#e8aa50', '#f8c878'], gamma=0.95, outline='#5e3010')
+    S.mat('far', ['#8a4a14', '#a05e1c', '#b87428'], outline='#5e3010')
+    S.mat('light', ['#d09a54', '#f0c888', '#fff0d0'], outline='#7a4a1c')
+    S.mat('ear', ['#5e3010', '#7e4614', '#a0601e'], outline='#3e1e08')
+    S.mat('dark', ['#1a1010', '#3a2420'], outline='#1a1010')
+    S.mat('tongue', ['#e05a6a', '#ff8a9a'], outline='#8a2a3a')
+    K = DOG_SIZE
+
+    def ball(c, r, *rest):
+        S.sphere([v * K for v in c], r * K, *rest)
+
+    def limb(a, b, r1, r2, *rest):
+        S.cone([v * K for v in a], [v * K for v in b], r1 * K, r2 * K, *rest)
+
+    def head(hx, hy, pant, flap=0.0):
+        """The skull, the muzzle, the nose, the near ear and maybe the tongue. Gives back where the eye goes."""
+        ball((hx, hy, 0), 3.9, 'fur', 'b', 1.4)
+        limb((hx - 2.2, hy - 1.2, 0), (hx - 6.6, hy - 2.0, 0), 2.3, 1.6, 'light', 'm', 0.5)
+        ball((hx - 7.6, hy - 1.3, 0), 1.25, 'dark')
+        limb((hx + 1.3, hy + 2.3, 3.0), (hx + 2.5, hy - 2.4 + flap, 3.5), 1.7, 1.1, 'ear', 'ear', 0.4)
+        if pant:
+            limb((hx - 4.6, hy - 3.0, 0.6), (hx - 5.0, hy - 5.2, 0.9), 1.0, 0.8, 'tongue')
+        return hx - 1.9, hy + 0.6
+
     if pose == 'sit':
+        w, h, x0 = 27, 23, -15
         wag = [-1.0, 1.0][i % 2]
-        S.cone((-3.2, 8.6, 0), (4.6, 4.4, 0), 3.2, 3.6, 'fur', 'b', 1.2)
-        S.sphere((-4.2, 7.4, 0.4), 2.5, 'light', 'chest', 0.5)
-        S.sphere((-5.6, 13.2, 0), 3.3, 'fur', 'b', 1.6)
-        S.cone((-7.0, 12.4, 0), (-9.8, 11.8, 0), 2.0, 1.3, 'light', 'm', 0.4)
-        S.sphere((-10.6, 12.2, 0), 0.9, 'dark')
-        S.cone((-4.6, 15.4, 2.2), (-3.0, 13.0, 3.2), 1.5, 0.8, 'fur', 'ear', 0.3)
-        S.cone((6.6, 3.0, 0), (10.4, 2.4 + wag * 1.4, 0), 1.2, 0.6, 'fur', 'tail', 0.5)
-        if i % 2 == 0:
-            S.cone((-8.6, 11.0, 0.6), (-9.0, 9.4, 0.8), 0.9, 0.7, 'tongue')
-        for z in (1.6, -1.6):
-            S.cone((-3.6, 7.0, z), (-4.2, 1.0, z), 1.4, 1.0, 'fur', 'fl%s' % z, 0.4)
-            S.cone((4.6, 3.6, z), (1.2, 1.0, z), 1.8, 1.1, 'fur', 'hl%s' % z, 0.4)
-        out, m, d = S.render(28, 22, -15, 0, ss=4)
-        im = finish(S, out, m, d)
-        im.load()[15 - 6, 22 - 14 - 1] = (26, 16, 16, 255)
-        return pop(im)
-    ph = i * math.pi / 2
-    bob = [0.0, 0.5, 0.0, 0.5][i % 4]
-    S.cone((-5, 7.2 + bob, 0), (5, 7.6 + bob, 0), 3.4, 3.0, 'fur', 'b', 1.2)
-    S.sphere((-5.6, 6.4 + bob, 0.4), 2.6, 'light', 'chest', 0.5)
-    S.sphere((-9.2, 10.6 + bob, 0), 3.3, 'fur', 'b', 1.6)
-    S.cone((-10.6, 9.8 + bob, 0), (-13.4, 9.2 + bob, 0), 2.0, 1.3, 'light', 'm', 0.4)
-    S.sphere((-14.2, 9.6 + bob, 0), 0.9, 'dark')
-    S.cone((-8.2, 12.6 + bob, 2.2), (-6.4, 10.2 + bob + math.sin(ph) * 0.8, 3.2), 1.5, 0.8, 'fur', 'ear', 0.3)
-    S.cone((5.4, 9 + bob, 0), (8.4, 12.6 + bob + math.sin(ph) * 1.2, 0), 1.2, 0.6, 'fur', 'tail', 0.5)
-    if i % 2 == 0:
-        S.cone((-12, 8.4 + bob, 0.6), (-12.4, 6.6 + bob, 0.8), 0.9, 0.7, 'tongue')
-    for hip, z, off in ((-5.4, 1.6, 0), (4.4, 1.6, math.pi), (-5.0, -1.6, math.pi), (4.8, -1.6, 0)):
-        sw = math.sin(ph + off)
-        lift = max(0.0, math.cos(ph + off)) * 1.6
-        S.cone((hip, 5.6 + bob, z), (hip - sw * 2.6, 1.0 + lift, z), 1.5, 1.0, 'fur', 'leg%s%s' % (hip, z), 0.4)
-    out, m, d = S.render(28, 18, -17, 0, ss=4)
+        limb((-3.4, 13.6, 0), (3.6, 5.2, 0), 3.9, 4.2, 'fur', 'b', 1.6)         # the back slopes down to the haunches
+        ball((4.2, 4.6, 0), 4.2, 'fur', 'b', 1.6)
+        limb((-4.2, 14.8, 0), (-5.6, 18.2, 0), 3.0, 2.8, 'fur', 'b', 1.6)
+        limb((-5.6, 13.6, 0.6), (-4.6, 7.4, 0.6), 2.5, 2.0, 'light', 'chest', 0.5)
+        eye = head(-6.6, 20.8, i % 2 == 0)
+        tip = (10.6, 4.4 + wag * 1.6, 0)
+        limb((7.4, 3.2, 0), tip, 1.3, 0.9, 'fur', 'tail', 0.6)
+        limb(tip, (11.6, 7.0 + wag * 2.2, 0), 0.9, 0.6, 'light', 'tailtip', 0.3)
+        for z in (1.8, -1.8):
+            fur, paw, back = ('fur', 'light', 0.0) if z > 0 else ('far', 'light', 1.6)
+            limb((-4.0 - back, 11.6, z), (-4.8 - back, 2.4, z), 1.6, 1.2, fur, 'fl%s' % z, 0.4)
+            ball((-5.4 - back, 1.8, z), 1.5, paw, 'fp%s' % z)
+            limb((4.4, 3.2, z), (0.6, 1.8, z), 2.2, 1.4, fur, 'hl%s' % z, 0.5)
+            ball((-0.2, 1.8, z), 1.5, paw, 'hp%s' % z)
+    else:
+        w, h, x0 = 32, 24, -19
+        ph = i * math.pi / 2 + math.pi / 4          # an eighth of a step on, so that no frame has him standing square
+        y = 3.4 + [0.0, 0.6, 0.0, 0.6][i % 4]
+        limb((-5.4, 9.4 + y, 0), (5.0, 10.2 + y, 0), 3.9, 2.8, 'fur', 'b', 1.6)   # a deep chest, and a waist that tucks up behind it
+        ball((5.4, 10.0 + y, 0), 3.3, 'fur', 'b', 1.6)
+        limb((-6.6, 11.6 + y, 0), (-9.8, 15.6 + y, 0), 3.0, 2.7, 'fur', 'b', 1.6)
+        ball((-7.0, 8.6 + y, 0.8), 2.8, 'light', 'chest', 0.5)
+        eye = head(-11.4, 17.0 + y, i % 2 == 0, math.sin(ph) * 0.9)
+        wag = math.sin(ph)
+        bend = (11.0, 16.0 + y + wag * 0.4, 0)
+        limb((7.6, 12.0 + y, 0), bend, 1.4, 1.0, 'fur', 'tail', 0.7)             # the tail goes up and curls over his back
+        limb(bend, (9.4, 19.4 + y + wag, 0), 1.0, 0.7, 'fur', 'tail', 0.7)
+        ball((9.0, 19.8 + y + wag, 0), 0.9, 'light', 'tailtip')
+        for hip, z, off, hind in ((-6.0, 1.8, 0, False), (5.0, 1.8, math.pi, True), (-5.4, -1.8, math.pi, False), (5.6, -1.8, 0, True)):
+            sw = math.sin(ph + off)
+            lift = max(0.0, math.cos(ph + off)) * 2.0
+            fur = 'fur' if z > 0 else 'far'
+            foot = (hip - sw * 3.6, 1.9 + lift, z)
+            name = 'leg%s%s' % (hip, z)
+            if hind:        # a thigh, and a hock that bends backwards
+                hock = (hip + 1.4 - sw * 1.8, 6.6 + lift * 0.6, z)
+                limb((hip, 9.6 + y, z), hock, 2.3, 1.3, fur, name, 0.5)
+                limb(hock, foot, 1.3, 1.1, fur, name, 0.5)
+            else:
+                limb((hip, 8.4 + y, z), foot, 1.7, 1.2, fur, name, 0.5)
+            if z > 0:
+                ball((foot[0] - 0.5, foot[1] - 0.3, z), 1.35, 'light', 'paw%s' % hip)
+    out, m, d = S.render(w, h, x0, 0, ss=4)
     im = finish(S, out, m, d)
-    im.load()[17 - 10, 18 - int(round(11.4 + bob)) - 1] = (26, 16, 16, 255)
-    return pop(im)
+    px = im.load()
+    ex, ey = int(math.floor(eye[0] * K - x0)), h - 1 - int(math.floor(eye[1] * K))
+    px[ex, ey] = px[ex, ey + 1] = (26, 16, 16, 255)
+    return im
 
 
 def mound(f=0):
