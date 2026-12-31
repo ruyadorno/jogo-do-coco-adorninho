@@ -79,6 +79,21 @@ python3 tools/art/build_extras.py         # logos, story, stickers, postcards, s
 
 `docs/mocks/` holds the mock screens the art direction was approved from.
 
+## Promo videos
+
+`tools/promo/` makes the videos that go on Instagram (1080 by 1920, for Reels and Stories) and on YouTube (1920 by 1080), from the game as it is, in English, Portuguese and French. Nothing of it is in the game or on the site: it is made on a computer and posted by hand. It needs Playwright (`npm i -g playwright`), Pillow and ffmpeg.
+
+```sh
+sh tools/promo/fonts.sh                 # once: the two open fonts of the captions, into tools/promo/.cache
+npm run dev                             # in another terminal
+node tools/promo/film.cjs               # films the shots of shots.json as the bot plays them, in each language (about fifteen minutes)
+node tools/promo/tune.cjs               # the title tune as a sound file, a bar to fifty-eight frames
+node tools/promo/kit.cjs <out dir>      # the still layers: grounds, captions and closing cards, in <out dir>/reel
+python3 tools/promo/reel.py <out dir>   # the videos, cut to the bars of the tune: all of them, or only the versions named after
+```
+
+What is filmed is `shots.json`: a level, a seed and the seconds of the bot's game, and for a moment that has to be staged, coconuts written down by hand and how the bot plays them (a `Script` and a `BotStyle`, as in the tips). A shot with `levels` is the same game filmed at each of those hours. Every word and the cut (which shot, for how many bars, under which words) are in `words.json`. `film.cjs` writes `events.json` beside the frames, which says what happened in the rules and when: that is how a moment is found.
+
 ## License
 
 Copyright © 2026 Ruy Adorno (https://ruyadorno.com). Source-available, not open source: the code is under the PolyForm Noncommercial License 1.0.0, and the art, the music, the words and Adorninho are all rights reserved. [LICENSE.md](LICENSE.md) says which path is which.

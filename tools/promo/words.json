@@ -1,0 +1,68 @@
+{
+  "cut": [
+    { "shot": "rain", "caption": "rain", "bars": 2, "ground": "midday" },
+    { "shot": "stack", "caption": "stack", "bars": 2, "ground": "afternoon" },
+    { "shot": "throw", "caption": "throw", "bars": 2, "ground": "sunset" },
+    { "shot": "boy", "caption": "thieves", "bars": 1, "ground": "morning" },
+    { "shot": "gull", "caption": "thieves", "bars": 1, "ground": "sunset" },
+    { "shot": "crab", "caption": "crab", "bars": 1, "ground": "night" },
+    { "shot": "caramelo", "caption": "caramelo", "bars": 1, "ground": "sunrise" },
+    { "shot": "hours-1", "caption": "hours", "bars": 0.5, "skip": 0, "ground": "midday" },
+    { "shot": "hours-2", "caption": "hours", "bars": 0.5, "skip": 29, "ground": "afternoon" },
+    { "shot": "hours-3", "caption": "hours", "bars": 0.5, "skip": 58, "ground": "sunset" },
+    { "shot": "hours-4", "caption": "hours", "bars": 0.5, "skip": 87, "ground": "night" },
+    { "shot": "hours-5", "caption": "hours", "bars": 0.5, "skip": 116, "ground": "sunrise" },
+    { "shot": "hours-6", "caption": "hours", "bars": 0.5, "skip": 145, "ground": "morning" },
+    { "shot": "full", "end": true, "bars": 3, "top": 66, "ground": "sunset" }
+  ],
+  "reels": {
+    "en": {
+      "file": "adorninhos-coconut-game-2-reel",
+      "wide": "adorninhos-coconut-game-2-youtube",
+      "lang": "en",
+      "pill": "PLAY FREE IN YOUR BROWSER",
+      "line": "Three buttons. No download. No account.",
+      "captions": {
+        "rain": "It's raining coconuts!",
+        "stack": "Stack seven. Fill the crate.",
+        "throw": "Too far? Throw one!",
+        "thieves": "Everybody wants a coconut",
+        "crab": "Mind the crab!",
+        "caramelo": "Caramelo lends a paw",
+        "hours": "All day and all night"
+      }
+    },
+    "pt": {
+      "file": "adorninho-e-o-jogo-do-coco-reel-pt-br",
+      "wide": "adorninho-e-o-jogo-do-coco-youtube-pt-br",
+      "lang": "pt",
+      "pill": "JOGUE GRÁTIS NO NAVEGADOR",
+      "line": "Três botões. Sem baixar nada. Sem cadastro.",
+      "captions": {
+        "rain": "Tá chovendo coco!",
+        "stack": "Empilhe sete. Encha a caixa.",
+        "throw": "Longe demais? Jogue um!",
+        "thieves": "Todo mundo quer um coco",
+        "crab": "Cuidado com o caranguejo!",
+        "caramelo": "O Caramelo dá uma patinha",
+        "hours": "De dia e de noite"
+      }
+    },
+    "fr": {
+      "file": "adorninho-et-le-jeu-de-la-noix-de-coco-reel-fr",
+      "wide": "adorninho-et-le-jeu-de-la-noix-de-coco-youtube-fr",
+      "lang": "fr",
+      "pill": "GRATUIT, DANS TON NAVIGATEUR",
+      "line": "Trois boutons. Sans téléchargement. Sans compte.",
+      "captions": {
+        "rain": "Il pleut des noix de coco !",
+        "stack": "Empiles-en sept. Remplis la caisse.",
+        "throw": "Trop loin ? Lances-en une !",
+        "thieves": "Tout le monde veut sa noix",
+        "crab": "Gare au crabe !",
+        "caramelo": "Caramelo donne un coup de patte",
+        "hours": "De jour comme de nuit"
+      }
+    }
+  }
+}
